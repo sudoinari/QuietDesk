@@ -1,0 +1,47 @@
+@import 'tailwindcss';
+
+/* 색 이름. 화면에서는 bg-paper, text-ink처럼 이름으로만 쓴다. */
+@theme {
+  --color-paper: #faf8f4; /* 오프화이트 바탕 */
+  --color-ink: #2b2d2f; /* 차콜 본문 */
+  --color-muted: #5c6063; /* 보조 글자 */
+  --color-line: #e2dcd1; /* 구분선 */
+  --color-brand: #08766d; /* 딥 그린 */
+  --color-wood: #f0e4d0; /* 밝은 원목 */
+  --color-logo-navy: #1c2a72;
+  --color-logo-red: #d8232f;
+
+  --font-sans:
+    'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    /* 한국어 단어가 중간에서 끊기지 않게 한다. */
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-brand);
+    outline-offset: 3px;
+  }
+
+  /* 움직임 줄이기 설정을 켠 사람에게는 전환 효과를 보이지 않는다. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
