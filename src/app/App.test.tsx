@@ -24,11 +24,11 @@ function renderAt(path: string, services: AppServices = createDemoServices()) {
 }
 
 describe('라우터와 공통 틀', () => {
-  it.each(Object.values(PATHS))('%s 주소를 바로 열면 준비 중 화면이 나온다', async (path) => {
+  // 화면이 "준비 중"에서 실제 화면으로 바뀌어도 통과하도록 제목과 데모 안내만 확인한다.
+  it.each(Object.values(PATHS))('%s 주소를 바로 열면 화면이 나온다', async (path) => {
     renderAt(path)
-    expect(await screen.findByText('준비 중')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent('데모 모드')
+    expect((await screen.findAllByRole('heading', { level: 1 })).length).toBeGreaterThan(0)
+    expect(screen.getByText(/데모 모드/)).toBeInTheDocument()
   })
 
   it('없는 주소는 홈으로 가는 안내를 보여 준다', async () => {
@@ -43,12 +43,12 @@ describe('라우터와 공통 틀', () => {
       .getAllByRole('link')
       .map((link) => link.textContent)
     expect(names).toEqual(['홈', '좌석 예약', '이용권', '소음 제어 체험', '내 이용 내역'])
-    await screen.findByText('준비 중')
+    await screen.findAllByRole('heading', { level: 1 })
   })
 
   it('다른 화면으로 옮기면 켜 둔 소리가 멈춘다', async () => {
     const services = renderAt('/experience')
-    await screen.findByText('준비 중')
+    await screen.findAllByRole('heading', { level: 1 })
     const onStop = vi.fn()
     services.audio.acquire('playback', onStop)
 
