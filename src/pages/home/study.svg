@@ -1,0 +1,184 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1000 540" fill="none">
+  <defs>
+    <!-- 창에서 들어오는 햇빛과 원목의 밝기를 방향별로 바꾼다. -->
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#a8d7df"/><stop offset=".78" stop-color="#f9f6d9"/>
+    </linearGradient>
+    <linearGradient id="wall">
+      <stop stop-color="#faf8f4"/><stop offset=".73" stop-color="#f8e6c8"/><stop offset="1" stop-color="#f0d2a9"/>
+    </linearGradient>
+    <linearGradient id="oak" x2=".25" y2="1">
+      <stop stop-color="#d7a069"/><stop offset=".45" stop-color="#ffdc9e"/><stop offset="1" stop-color="#f8c384"/>
+    </linearGradient>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#e6a567"/><stop offset="1" stop-color="#af693d"/>
+    </linearGradient>
+    <linearGradient id="brass">
+      <stop stop-color="#a35f2e"/><stop offset=".6" stop-color="#f4bd66"/><stop offset="1" stop-color="#ffe4a0"/>
+    </linearGradient>
+    <linearGradient id="green" x1="0" y1="1" x2=".8" y2="0">
+      <stop stop-color="#103c38"/><stop offset=".49" stop-color="#175c51"/><stop offset=".85" stop-color="#428976"/><stop offset="1" stop-color="#89b595"/>
+    </linearGradient>
+    <linearGradient id="cup">
+      <stop stop-color="#779b82"/><stop offset=".38" stop-color="#a6c3a4"/><stop offset=".88" stop-color="#dce6bb"/><stop offset="1" stop-color="#f6efc1"/>
+    </linearGradient>
+    <linearGradient id="pot">
+      <stop stop-color="#c57442"/><stop offset=".55" stop-color="#e79a61"/><stop offset="1" stop-color="#ffc488"/>
+    </linearGradient>
+    <linearGradient id="paper">
+      <stop stop-color="#fff1cb"/><stop offset=".4" stop-color="#fffef1"/><stop offset="1" stop-color="#ebc995"/>
+    </linearGradient>
+    <linearGradient id="chair" x2=".15" y2="1">
+      <stop stop-color="#70a58a"/><stop offset=".45" stop-color="#397860"/><stop offset="1" stop-color="#1c5247"/>
+    </linearGradient>
+    <pattern id="windows" width="17" height="25" patternUnits="userSpaceOnUse">
+      <path d="M0 2h12v16H0z" fill="#80aaa4"/><path d="M0 3h12v3H0z" fill="#6b9693"/>
+    </pattern>
+    <pattern id="ribs" width="5" height="5" patternUnits="userSpaceOnUse">
+      <path d="M2 0v5" stroke="#8b5032" opacity=".28"/>
+    </pattern>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency=".52" numOctaves="3" stitchTiles="stitch"/>
+    </filter>
+    <g id="branch">
+      <path d="M0 0Q40 0 89 52M27 6l19 31M57 22l33-1" stroke="currentColor" stroke-width="2"/>
+      <path fill="currentColor" d="M14 3Q39-13 56 4Q29 11 14 3M29 10Q8 25 34 51Q40 23 29 10M41 29q23 4 24 34Q43 52 41 29M70 21q16-22 43-10Q96 29 70 21M74 38q28-8 41 15Q88 59 74 38M78 43q-10 20 10 39Q99 61 78 43"/>
+    </g>
+    <g id="leaf">
+      <path d="M0 0Q-35-41 0-88Q32-48 0 0" fill="currentColor"/>
+      <path d="M0 0Q-35-41 0-88Q-5-50 0 0" fill="#ffe878" opacity=".25"/>
+    </g>
+  </defs>
+  <!-- 창밖의 산, 학교와 나뭇잎을 여러 겹으로 그린다. -->
+  <path fill="url(#sky)" d="M300 0h700v360H300z"/>
+  <g fill="#fffcf0">
+    <path d="M445 139q19-14 41-11 13-32 63-13 13-20 30-16 46-73 107-4 42-4 45 24 29-7 43 6l51 5z"/>
+    <path d="M672 169q33-13 53-12 5-21 45-12 26-68 87-33 26 9 31 30 24-9 51 9l61 6z" opacity=".75"/>
+    <path d="M378 74l113-6 53 3-106 6zM648 142l84-4 55 2-104 6z"/>
+  </g>
+  <path d="M350 168q47-23 88-5t99 24q21 8 58-7t51-6q40 2 87 23 33 11 107-33t160-6v180H350z" fill="#afccc0"/>
+  <path d="M385 180q89-5 159 20 54 24 121 0 31-5 57-19 33-19 81 0t87 11l110-13v166H385z" fill="#86b2a2"/>
+  <path d="M348 255q96-69 231-39t254 2l167-14v127H348z" fill="#689e86"/>
+  <g stroke="#568389" stroke-width="2" stroke-linecap="round">
+    <path d="M695 56q9-2 13 6 4-10 13-11M659 76q6-2 10 3 3-7 9-7M729 81q5-1 9 4 2-6 7-7"/>
+  </g>
+  <!-- 운동장 너머로 보이는 건물 -->
+  <g>
+    <path d="M552 238h90v-29h61v31h37v-13h260v109H552z" fill="#f2d7a2"/>
+    <path d="M638 207h27v-12h24v12h18v6h-69zM547 234h195v5H547zM738 222h262v6H738z" fill="#fef3d2"/>
+    <path d="M646 216h51v14h-51zM563 244h168v66H563zM752 232h248v78H752z" fill="url(#windows)"/>
+    <path stroke="#fcf2d8" stroke-width="5" d="M551 249H1000M552 274h448"/>
+  </g>
+  <path d="M386 240q16-39 59-23 13-18 40-6 24 2 33 32 24-15 47 3 26-12 36 20 32 0 44 28 37-26 62-9 28-47 57-25 16-23 45-18 19-38 57-27 6-26 43-23 12-37 91-43v193H386z" fill="#a9bd66"/>
+  <path d="M388 240q41-40 57-2 24-15 45 14 48-1 42 26 38-27 63 17 37-7 46 30h37q1-29 42-25 5-34 39-26 25-37 67-5 6-30 42-19 0-33 52-36 11-46 80-27v158H388z" fill="#779e58"/>
+  <g color="#c9d479">
+    <use xlink:href="#branch" transform="translate(832 227) scale(-.7 .85)"/>
+    <use xlink:href="#branch" transform="translate(440 213) scale(.85)"/>
+    <use xlink:href="#branch" transform="translate(933 169) scale(-1.3 1)"/>
+  </g>
+  <g color="#508361">
+    <use xlink:href="#branch" transform="translate(741 320) rotate(-100) scale(.76)"/>
+    <use xlink:href="#branch" transform="translate(509 317) rotate(-140)"/>
+    <use xlink:href="#branch" transform="translate(879 320) rotate(-119)"/>
+  </g>
+  <path d="M1000 3Q923 16 861 82M955 15q-89 4-188 47" stroke="#627b45" stroke-width="7"/>
+  <g color="#83a555">
+    <use xlink:href="#branch" transform="translate(943 -4) scale(-1.35 1.55)"/>
+    <use xlink:href="#branch" transform="translate(855 30) scale(-1.2 1)"/>
+    <use xlink:href="#branch" transform="translate(818 37) rotate(144)"/>
+    <use xlink:href="#branch" transform="translate(1014 63) scale(-1.4 1.3)"/>
+  </g>
+  <g color="#4d8255">
+    <use xlink:href="#branch" transform="translate(1028 8) scale(-1.65 1.45)"/>
+    <use xlink:href="#branch" transform="translate(971 -48) scale(-1.95 1.25)"/>
+    <use xlink:href="#branch" transform="translate(900 -25) scale(-1.9 .9)"/>
+  </g>
+  <path d="M512 0h128L445 317h-35v-144zM675 0h33L521 317h-33z" fill="#fff" opacity=".14"/>
+  <!-- 창틀과 벽 -->
+  <path d="M0 0h406v540H0z" fill="url(#wall)"/>
+  <path d="M337 0h40v329h-40zM797 0h11v322h-11z" fill="#dcac77"/>
+  <path d="M368 0h40v318h-40zM807 0h19v318h-19z" fill="#fff6db"/>
+  <path d="M368 0h15v329h-15zM807 0h6v318h-6z" fill="#f5debb"/>
+  <path d="M351 316h649v20H331z" fill="#fff8e3"/>
+  <path d="M330 334h670v16H330z" fill="#edca93"/>
+  <path d="M330 347h670v20H330z" fill="#b47c4d"/>
+  <path d="M0 193L337 24v98L0 282zM0 306l337-161v29L0 337zM50 361l287-147v95L163 368z" fill="#fffbdf" opacity=".68"/>
+  <!-- 원목 책상 -->
+  <path d="M0 359h1000v181H0z" fill="#97603c"/>
+  <path d="M0 359h1000v117H0z" fill="url(#oak)"/>
+  <path d="M0 467h1000v29H0z" fill="url(#edge)"/>
+  <path d="M0 468h1000" stroke="#ffe1a5" stroke-width="4"/>
+  <path d="M271 374l332-4m-472 28 440-4m129-13 294-5m-697 67 524-6m-669 8 385 4m147 4 287-1m-120 33 143 2m-715-7 227-2m-117 8 320 3" stroke="#bd713b" opacity=".36" stroke-width="1.6"/>
+  <path d="M610 359h98L402 466H268zM751 359h30L498 466h-50zM978 359h22v42l-196 65H676z" fill="#ffedbd" opacity=".6"/>
+  <!-- 포개 놓은 책 -->
+  <path d="M117 422l153-35 167 23-99 17z" fill="#965229" opacity=".4"/>
+  <g transform="translate(163 348) rotate(-2)">
+    <rect y="48" width="166" height="27" rx="5" fill="#285753"/>
+    <path d="M100 49h65v24h-65q-7-10 0-24" fill="#f8e0af"/>
+    <path d="M102 55h62m-60 12h60M16 50v22m4-22v22" stroke="#dbb785" stroke-width="2"/>
+    <rect x="15" y="28" width="141" height="21" rx="4" fill="#c16b38"/>
+    <path d="M52 31h102v15H52q-4-7 0-15" fill="#fff0cd"/>
+    <rect x="30" width="131" height="29" rx="4" fill="#688b79"/>
+    <path d="M103 2h57v25h-57q-5-10 0-25" fill="#f8e6c2"/>
+    <path d="M41 2v25m5-25v25m16-10h29" stroke="#e2c286" stroke-width="2"/>
+  </g>
+  <!-- 황동 관절로 이어진 초록 스탠드 -->
+  <ellipse cx="365" cy="408" rx="100" ry="10" fill="#864622" opacity=".33"/>
+  <path d="M317 400q6-19 46-20h44q36 1 48 20v7H317z" fill="url(#green)"/>
+  <ellipse cx="386" cy="402" rx="70" ry="9" fill="#14473f"/>
+  <path d="M378 390v-30h16v30z" fill="url(#brass)"/>
+  <g stroke-linejoin="round">
+    <path d="M386 365L308 202l165-92M401 363l-74-155 149-84" stroke="#235949" stroke-width="10"/>
+    <path d="M390 359L311 203l161-90M404 362l-73-153 145-82" stroke="#689778" stroke-width="3"/>
+    <path d="M345 233l-7 33m133-157 42 55" stroke="#bc833e" stroke-width="9"/>
+  </g>
+  <g fill="url(#brass)" stroke="#735c35" stroke-width="2">
+    <circle cx="317" cy="204" r="18"/><circle cx="472" cy="114" r="14"/><circle cx="392" cy="363" r="15"/>
+  </g>
+  <g fill="#184a40"><circle cx="317" cy="204" r="7"/><circle cx="472" cy="114" r="5"/><circle cx="392" cy="363" r="6"/></g>
+  <g transform="translate(510 165) rotate(-28)">
+    <rect x="-22" y="-43" width="44" height="52" rx="8" fill="url(#green)"/>
+    <path d="M-79 53Q-48-19-18-17H18Q49-19 79 53Z" fill="url(#green)"/>
+    <ellipse cy="53" rx="80" ry="14" fill="#ffe09d" stroke="#16433e" stroke-width="4"/>
+    <path d="M-24 45q23-4 48 0c0 35-48 35-48 0" fill="#fffde2"/>
+    <path d="M9-10Q31-8 55 29" stroke="#bfd7a6" stroke-width="4" stroke-linecap="round" opacity=".66"/>
+  </g>
+  <!-- 화분과 머그잔 -->
+  <ellipse cx="891" cy="396" rx="116" ry="13" fill="#9b5124" opacity=".37"/>
+  <path d="M926 313Q891 238 833 222M930 308q-22-93-12-161M928 305q11-90 65-111M928 306q-56-50-102-34M927 293q29-50 75-46" stroke="#285941" stroke-width="4"/>
+  <use xlink:href="#leaf" transform="translate(914 196) rotate(-20) scale(1.6 1.2)" color="#447e4b"/>
+  <use xlink:href="#leaf" transform="translate(859 237) rotate(-57) scale(1.7 1.3)" color="#34744e"/>
+  <use xlink:href="#leaf" transform="translate(962 228) rotate(32) scale(1.7 1.48)" color="#2e6946"/>
+  <use xlink:href="#leaf" transform="translate(910 285) rotate(-30) scale(1.6 1.1)" color="#5a954f"/>
+  <use xlink:href="#leaf" transform="translate(929 294) rotate(9) scale(1.7 1.45)" color="#275e41"/>
+  <use xlink:href="#leaf" transform="translate(877 274) rotate(-105) scale(1.27 1.2)" color="#447d48"/>
+  <use xlink:href="#leaf" transform="translate(941 279) rotate(64) scale(1.7 1.25)" color="#4e8e4b"/>
+  <path d="M863 294h128l-14 91q-5 18-100 8z" fill="url(#pot)"/>
+  <path d="M865 307h124l-2 12H867z" fill="#9e4f2e" opacity=".6"/>
+  <rect x="855" y="286" width="144" height="22" rx="6" fill="url(#pot)"/>
+  <path d="M867 320h119l-10 65q-32 11-98 6z" fill="url(#ribs)"/>
+  <g transform="translate(699 327)">
+    <ellipse cx="21" cy="73" rx="68" ry="9" fill="#965229" opacity=".36"/>
+    <path d="M68 15q38-7 28 21-4 14-31 16" stroke="#dae3b8" stroke-width="10"/>
+    <path d="M0 0h75l-6 59q-2 14-32 14T6 59z" fill="url(#cup)"/>
+    <ellipse cx="37" rx="36" ry="6" fill="#764628" stroke="#f9f1d3" stroke-width="3"/>
+    <path d="M21-18q-10-10-1-23t1-24M44-23q12-14 4-22" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".77"/>
+  </g>
+  <!-- 펼친 공책과 연필 -->
+  <path d="M382 448l66-47 227-9 66 56-191 13z" fill="#99562c" opacity=".38"/>
+  <path d="M414 445l55-48 204-8 54 50v7l-176 11-137-6z" fill="#326358"/>
+  <path d="M421 442l47-44 201-11 51 50v6l-170 10-129-5z" fill="#e0b575"/>
+  <path d="M421 442l52-49q57-7 95 2l-17 55q-47-12-130-8" fill="url(#paper)"/>
+  <path d="M551 450l17-55q33-14 101-12l51 54q-122-3-169 13" fill="#fff8df"/>
+  <path d="M474 402q34-4 72 0m-78 5q31-3 71 0m-78 6q31-2 68 0m-76 6q34-3 82 2m-88 5q40-3 83 2m55-27q26-7 81-7m-82 13q39-9 88-7m-90 13q39-7 95-8m-97 15q38-7 102-9m-106 15q45-9 115-8" stroke="#ddc596" stroke-width="1.4"/>
+  <path d="M579 435l89-21" stroke="#b07633" stroke-width="7"/>
+  <path d="M579 432l89-21" stroke="#24584d" stroke-width="6"/>
+  <path d="M577 429l-13 7 15-1" fill="#dfad70"/>
+  <!-- 앞쪽 의자 -->
+  <path d="M682 546q-1-84 65-96l193-20q57-7 69 62v54" fill="#154539"/>
+  <path d="M690 546q0-83 63-94l189-20q69-7 72 78v36" fill="url(#chair)"/>
+  <path d="M702 546q-1-71 59-80l173-19q64-9 66 78" stroke="#abd0a1" stroke-width="2" opacity=".67"/>
+  <path d="M695 499q12-39 56-45l187-20q31-3 51 12" stroke="#ecdfa3" stroke-width="4"/>
+  <!-- 종이에 인쇄한 듯 아주 고운 질감을 더한다. -->
+  <path d="M0 0h1000v540H0z" filter="url(#grain)" opacity=".12" style="mix-blend-mode:multiply"/>
+</svg>

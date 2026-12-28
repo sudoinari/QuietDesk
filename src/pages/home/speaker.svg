@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 215" fill="none">
+  <!-- 천의 짜임과 둥근 몸체의 음영 -->
+  <defs>
+    <linearGradient id="blue" x2="0" y2="1">
+      <stop stop-color="#4d749e"/><stop offset=".25" stop-color="#264d79"/>
+      <stop offset=".65" stop-color="#143457"/><stop offset="1" stop-color="#0c203b"/>
+    </linearGradient>
+    <linearGradient id="metal" x2=".6" y2="1">
+      <stop stop-color="white"/><stop offset="1" stop-color="#bdccdf"/>
+    </linearGradient>
+    <pattern id="knit" width="4" height="4" patternUnits="userSpaceOnUse">
+      <path stroke="#0c1e37" stroke-width="1.7" d="M0 1l2 2 2-2"/>
+      <path stroke="#90afd0" d="M0 0l2 2 2-2"/>
+    </pattern>
+    <radialGradient id="shade"><stop stop-color="#1d433f" stop-opacity=".42"/><stop offset="1" stop-color="#275349" stop-opacity="0"/></radialGradient>
+  </defs>
+  <ellipse cx="174" cy="172" rx="152" ry="20" fill="url(#shade)"/>
+  <g transform="rotate(-9 169 109)">
+    <path d="M65 66Q-10 43 61 144" stroke="#254568" stroke-width="9"/>
+    <path d="M79 57h211v115H79q-39-57 0-115" fill="url(#blue)"/>
+    <path d="M79 57h211v115H79q-39-57 0-115" fill="url(#knit)" opacity=".55"/>
+    <path d="M89 57H68c-32 2-32 108-6 114l21 1q-29-54 6-115M275 57h-19q-30 56-6 115h29" fill="url(#blue)"/>
+    <ellipse cx="278" cy="114.5" rx="33" ry="57.5" fill="#264874"/>
+    <ellipse cx="280" cy="114" rx="27" ry="50" fill="#112846" stroke="#446a93" stroke-width="2"/>
+    <ellipse cx="280" cy="114" rx="23" ry="44" fill="url(#blue)" stroke="#e6fbff" stroke-width="2.5"/>
+    <ellipse cx="280" cy="114" rx="18" ry="37" stroke="#132f51" stroke-width="5"/>
+    <path d="M107 56h10m9 0h10m9 0h17m8 0h10m8 0h10" stroke="#294869" stroke-width="4" stroke-linecap="round"/>
+    <!-- 정면의 책 로고와 표시등 -->
+    <path d="M122 95v25q21-6 34 10 12-16 34-10V95" stroke="url(#metal)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="156" cy="96" r="8" fill="#ef424a"/>
+    <path d="M138 140h37" stroke="#fff" stroke-width="2.4" stroke-dasharray=".2 5" stroke-linecap="round"/>
+  </g>
+</svg>

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 215" fill="none" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="oak" x2=".2" y2="1">
+      <stop stop-color="#ffe1aa"/><stop offset="1" stop-color="#df9956"/>
+    </linearGradient>
+    <linearGradient id="back" x2=".4" y2="1">
+      <stop stop-color="#d39453"/><stop offset=".5" stop-color="#ffda97"/><stop offset="1" stop-color="#ffc574"/>
+    </linearGradient>
+    <linearGradient id="green" x2="1" y2="1">
+      <stop stop-color="#56947d"/><stop offset="1" stop-color="#215c52"/>
+    </linearGradient>
+  </defs>
+  <!-- 높이가 다른 칸막이와 선반 -->
+  <path d="M2 169l115-49 135 40-123 51z" fill="#e7d7be" opacity=".62"/>
+  <path d="M21 55l106-37 104 34v114l-8 3-98-32-99 34-5-2z" fill="#ad6639"/>
+  <path d="M28 57l99-34v110l-99 34z" fill="url(#back)"/>
+  <path d="M127 23l97 34v110l-97-34z" fill="#c77d40"/>
+  <path d="M21 55l106-37 104 34-7 5-97-33-99 34z" fill="#ffe8b9"/>
+  <path d="M28 68l98-35 23 8-97 37z" fill="#ffedbf"/>
+  <path d="M52 78l97-37v6L52 83z" fill="#c28752"/>
+  <path d="M62 81l67-24" stroke="#ffffe1" stroke-width="4" stroke-linecap="round"/>
+  <path d="M28 101l100-35 97 33-100 38-97-31z" fill="#b57a4e"/>
+  <path d="M28 100l100-35 97 33-100 34z" fill="#ffe2ab"/>
+  <path d="M21 55l45 16q6 2 6 9v98l-6 3-45-12z" fill="#ca8b4f"/>
+  <path d="M21 55l42 15q6 2 6 10v100l-48-11z" fill="url(#oak)"/>
+  <path d="M224 54l-43 16q-6 2-6 9v101l7 3 49-17V52z" fill="url(#oak)"/>
+  <path d="M175 79v101l7 3V82q0-9 6-11l43-16v-3l-50 18q-6 2-6 9" fill="#ffe3ab"/>
+  <!-- 책과 등받이 의자 -->
+  <path d="M89 99l33-13 38 10-32 13z" fill="#ab713f"/>
+  <path d="M89 96l32-13 38 11-32 13z" fill="white"/>
+  <path d="M107 89l37 11" stroke="#ebd3be" stroke-width="2"/>
+  <path d="M117 159v31m40-29v30m-15-43v28m-43-27v29" stroke="#765137" stroke-width="5" stroke-linecap="round"/>
+  <path d="M95 145v7q30 29 68 4v-8z" fill="#194c46"/>
+  <path d="M95 145q27-29 68 3-27 23-68-3" fill="#65a58c"/>
+  <path d="M121 159v-20m36 16v-22" stroke="#765137" stroke-width="5"/>
+  <path d="M111 129q0-8 7-9l40-10q9-2 9 7v17l-51 15-5-4z" fill="#194c46"/>
+  <path d="M116 132q0-8 7-9l40-10q7-2 7 7v15l-54 14z" fill="url(#green)"/>
+</svg>

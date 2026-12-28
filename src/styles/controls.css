@@ -1,0 +1,75 @@
+@layer components {
+  /* 손가락으로 누를 수 있게 입력칸과 버튼 높이를 맞춘다. */
+  .qd-action, .qd-input {
+    min-height: var(--control-height);
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
+    padding: var(--spacing-field) var(--spacing-control);
+    font-size: var(--text-body);
+    line-height: 1.5;
+    transition: background-color 150ms, border-color 150ms, color 150ms;
+  }
+
+  .qd-action {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--spacing-field);
+    max-width: 100%;
+    font-weight: 650;
+    text-align: center;
+  }
+
+  .qd-primary {
+    color: var(--color-surface);
+    background: var(--color-brand);
+    box-shadow: var(--shadow-action);
+  }
+
+  .qd-secondary, .qd-input {
+    background: var(--color-surface);
+    border-color: var(--color-control-line);
+  }
+
+  .qd-input {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .qd-input::placeholder {
+    color: var(--color-muted);
+  }
+
+  .qd-input[aria-invalid="true"] {
+    border-color: var(--color-danger);
+  }
+
+  .qd-plain, .qd-action[aria-pressed="true"] {
+    color: var(--color-brand-dark);
+  }
+
+  .qd-plain {
+    padding-inline: 0;
+  }
+
+  .qd-action[aria-pressed="true"] {
+    background: var(--color-selected);
+    border-color: var(--color-brand);
+    box-shadow: inset 0 0 0 1px var(--color-brand);
+  }
+
+  @media (hover: hover) {
+    .qd-primary:hover:where(:not(:disabled)) { background: var(--color-brand-dark); }
+    .qd-secondary:hover:where(:not(:disabled)) { border-color: var(--color-brand); }
+    .qd-plain:hover { text-decoration: underline; text-underline-offset: 0.25em; }
+  }
+
+  .qd-action:disabled, .qd-input:disabled {
+    background: var(--color-unavailable);
+    border-color: var(--color-control-line);
+    color: var(--color-muted);
+    box-shadow: none;
+    cursor: not-allowed;
+    opacity: 1;
+  }
+}

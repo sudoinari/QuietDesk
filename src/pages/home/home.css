@@ -1,0 +1,197 @@
+/* 공용 헤더와 본문의 왼쪽 기준선을 맞춘다. */
+.home-width {
+  width: min(100% - 3rem, 69rem);
+  margin-inline: auto;
+}
+
+.home-hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  min-height: clamp(24rem, 36vw, 33.75rem);
+  padding-block: 3rem;
+}
+
+/* 그림 왼쪽을 서서히 옅게 만들어 글자 뒤로 그림이 비치지 않게 한다. */
+.home-hero::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 auto;
+  width: min(72%, 78rem);
+  background: url('./study.svg') center / cover no-repeat;
+  mask-image: linear-gradient(to right, transparent, #000 30%);
+}
+
+.home-hero h1 {
+  font-size: var(--text-display);
+  line-height: 1.24;
+  font-weight: 750;
+  letter-spacing: -0.055em;
+}
+
+.home-hero p {
+  font-size: clamp(1rem, 1.45vw, 1.25rem);
+  line-height: 1.6;
+  color: var(--color-muted);
+  margin-top: 1.25rem;
+}
+
+.home-hero .qd-action {
+  margin-top: 2.25rem;
+  min-height: 3.875rem;
+  padding-inline: 2rem;
+  gap: 1.75rem;
+  font-size: 1.25rem;
+}
+
+.home-previews {
+  padding-block: 2.25rem var(--spacing-section);
+}
+
+.preview-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+
+.preview-heading h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.preview-heading p {
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+.preview-pair {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: clamp(1.5rem, 3vw, 3rem);
+  align-items: start;
+}
+
+.preview-pair article {
+  --image-width: 49%;
+  position: relative;
+  padding-block: 2.5rem 1.875rem;
+}
+
+.preview-pair h3, .preview-pair p {
+  max-width: calc(100% - var(--image-width));
+}
+
+.preview-pair h3 {
+  font-size: var(--text-section);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.35;
+}
+
+.preview-pair p {
+  color: var(--color-muted);
+  margin-top: 0.6rem;
+}
+
+.speaker-preview {
+  background: linear-gradient(105deg, #eef5ed, #d9ece5);
+  border-radius: 1.25rem;
+  padding-inline-start: clamp(1.5rem, 2.8vw, 2.5rem);
+}
+
+.preview-pair img {
+  position: absolute;
+  top: 0;
+  right: 1%;
+  width: var(--image-width);
+  height: 12rem;
+  object-fit: contain;
+}
+
+.preview-pair .qd-plain, .space-preview summary {
+  margin-top: 1.125rem;
+}
+
+.space-preview summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-field);
+  color: var(--color-brand-dark);
+  font-weight: 650;
+  min-height: var(--control-height);
+  cursor: pointer;
+  border-radius: var(--radius-control);
+}
+
+.space-preview summary::-webkit-details-marker { display: none; }
+.space-preview summary:hover { text-decoration: underline; text-underline-offset: 0.25em; }
+.space-preview summary svg { transform: rotate(90deg); }
+.space-preview details[open] svg { transform: rotate(-90deg); }
+
+.space-preview dl {
+  margin-top: 1.5rem;
+}
+
+.space-preview dl div {
+  display: flex;
+  justify-content: space-between;
+  padding-block: 0.65rem;
+  border-top: 1px solid var(--color-line);
+}
+
+@media (min-width: 105rem) {
+  .home-hero::before {
+    right: calc(50% - 54rem);
+    mask-image: linear-gradient(to right, transparent, #000 34%, #000 81%, transparent);
+  }
+}
+
+@media (max-width: 64rem) {
+  .home-hero::before { width: 69%; background-position: 45% center; }
+  .preview-pair article { --image-width: 42%; }
+  .preview-pair p { font-size: 0.9rem; }
+}
+
+@media (max-width: 54rem) {
+  .preview-pair { grid-template-columns: 1fr; gap: 0.75rem; }
+  .preview-pair article { --image-width: 46%; padding-inline: 1.5rem; }
+  .preview-pair img { right: 3%; }
+  .home-hero .qd-action { min-height: 3.5rem; padding-inline: 1.5rem; gap: 1rem; font-size: 1.125rem; }
+}
+
+/* 모바일에서는 그림 위에 본문을 놓아 책상과 버튼이 겹치지 않게 한다. */
+@media (max-width: 44rem) {
+  .home-width { width: calc(100% - 2.5rem); }
+  .home-hero {
+    padding-block: 2.5rem calc(54vw + 1rem);
+    text-align: center;
+  }
+  .home-hero::before {
+    inset: auto 0 0;
+    height: 62vw;
+    width: 100%;
+    background-position: right bottom;
+    mask-image: linear-gradient(to bottom, transparent, #000 27%);
+  }
+  .home-hero p { margin-top: 0.875rem; }
+  .home-hero .qd-action {
+    min-height: 3.375rem;
+    margin-top: 1.5rem;
+    padding-inline: 1.625rem;
+  }
+  .home-previews { padding-top: 1.5rem; }
+}
+
+@media (max-width: 30rem) {
+  .preview-pair article { --image-width: 41%; padding: 1.5rem 1rem 1rem; }
+  .preview-pair h3 { font-size: 1.125rem; }
+  .speaker-preview h3 { max-width: none; }
+  .preview-pair p { max-width: 55%; line-height: 1.55; }
+  .preview-pair img { height: 10rem; right: 1%; }
+  .preview-pair .qd-plain, .space-preview summary { margin-top: 0.625rem; font-size: 0.9375rem; }
+}

@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './controls.css';
 
 /* 색 이름. 화면에서는 bg-paper, text-ink처럼 이름으로만 쓴다. */
 @theme {
@@ -10,18 +11,41 @@
   --color-wood: #f0e4d0; /* 밝은 원목 */
   --color-logo-navy: #1c2a72;
   --color-logo-red: #d8232f;
+  --color-surface: #fff;
+  --color-brand-dark: #045d55;
+  --color-selected: #e0f3ee;
+  --color-unavailable: #eeede9;
+  --color-control-line: #85857f;
+  --color-danger: #ac2232;
+
+  /* 글자와 여백은 화면 폭과 사용자가 정한 기본 글자 크기에 맞춘다. */
+  --text-display: clamp(2.25rem, 4.5vw, 4rem);
+  --text-section: clamp(1.35rem, 2vw, 1.75rem);
+  --text-body: 1rem;
+  --spacing-field: 0.625rem;
+  --spacing-control: 1.125rem;
+  --spacing-section: clamp(2rem, 4vw, 3.5rem);
+  --radius-control: 0.75rem;
+  --shadow-action: 0 5px 14px rgb(5 87 79 / 12%);
 
   --font-sans:
     'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif;
 }
 
 @layer base {
+  :root {
+    --control-height: 3rem;
+    --focus-ring: 3px solid var(--color-brand-dark);
+    --focus-gap: 3px;
+  }
+
   body {
     background: var(--color-paper);
     color: var(--color-ink);
     /* 한국어 단어가 중간에서 끊기지 않게 한다. */
     word-break: keep-all;
     overflow-wrap: break-word;
+    letter-spacing: -0.02em;
   }
 
   button:not(:disabled) {
@@ -29,8 +53,14 @@
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-brand);
-    outline-offset: 3px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-gap);
+  }
+
+  /* 밑줄도 함께 표시해 색에 의존하지 않고 현재 메뉴를 구분한다. */
+  header nav [aria-current="page"] {
+    text-decoration: underline 2px;
+    text-underline-offset: 0.5em;
   }
 
   /* 움직임 줄이기 설정을 켠 사람에게는 전환 효과를 보이지 않는다. */
