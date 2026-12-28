@@ -1,0 +1,5 @@
+export { speakerLabel, speakerParts } from './parts'
+export type { SpeakerPart, SpeakerPartId, SpeakerView, XYZ } from './parts'
+export { createSpeakerModel } from './model'
+export { mountSpeaker } from './viewer'
+export type { SpeakerOptions, SpeakerPose } from './viewer'
