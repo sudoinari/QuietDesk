@@ -1,0 +1,271 @@
+/* 넓은 화면에서는 모형과 파형을 나란히 보고, 좁은 화면에서는 소개부터 읽는다. */
+.exp-page {
+  --panel-height: clamp(23rem, 49svh, 29rem);
+}
+
+.exp-page nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+}
+
+.exp-page nav a::after {
+  content: '';
+  width: 0.45rem;
+  height: 0.45rem;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-0.12rem) rotate(45deg);
+}
+
+.exp-page nav a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}
+
+.exp-demo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem 2.25rem;
+}
+
+.exp-toolbar {
+  display: flex;
+  min-height: 3rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.875rem;
+}
+
+.exp-title {
+  font-size: var(--text-section);
+  font-weight: 720;
+  line-height: 1.3;
+  letter-spacing: -0.04em;
+}
+
+.exp-section {
+  margin-top: var(--spacing-section);
+  padding-top: var(--spacing-section);
+  border-top: 1px solid var(--color-line);
+}
+
+.exp-waves {
+  scroll-margin-top: 1rem;
+}
+
+@media (min-width: 62rem) {
+  .exp-demo {
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+  }
+  .exp-waves {
+    grid-area: 1 / 2;
+  }
+  .exp-description {
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--color-line);
+    padding-top: 1.5rem;
+  }
+}
+
+/* 모형은 페이지의 스크롤 위치만 따라간다. 부품 목록은 길어서 화면에 고정하지 않는다. */
+.exp-story[data-scroll="true"]:not(:has(details[open])) .exp-pin {
+  position: sticky;
+  top: 0;
+}
+
+@media (max-width: 61.999rem) {
+  .exp-story[data-scroll="true"]:not(:has(details[open]))::after {
+    content: '';
+    display: block;
+    height: 32svh;
+  }
+}
+
+.exp-viewer,
+.exp-scope {
+  background: #1b2227;
+  border-radius: 1.25rem;
+  overflow: hidden;
+}
+
+.exp-viewer {
+  height: var(--panel-height);
+}
+
+.exp-viewer figcaption {
+  text-wrap: balance;
+}
+
+.exp-viewer :focus-visible,
+.exp-scope :focus-visible {
+  outline-color: #91f8ea;
+}
+
+.exp-hint {
+  display: grid;
+  align-items: center;
+  min-height: 3.5rem;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.exp-hint .qd-action {
+  justify-self: start;
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.exp-views {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.exp-views .qd-action {
+  position: relative;
+  min-height: 2.75rem;
+  width: 4rem;
+  padding: 0.5rem 0;
+  border-radius: 0.65rem;
+  font-size: 0.875rem;
+}
+
+.exp-views .qd-action:not([aria-pressed="true"]) {
+  background: transparent;
+  border-color: transparent;
+}
+
+.exp-views .qd-action:hover {
+  border-color: var(--color-brand);
+}
+
+/* 선택 표시가 생겨도 버튼이나 주변의 글자가 밀리지 않는다. */
+.exp-ages .qd-action > [aria-hidden] {
+  position: absolute;
+  font-size: 0.75rem;
+  bottom: 0.5rem;
+  left: 0.45rem;
+}
+
+.exp-views .qd-action {
+  gap: 0.25rem;
+}
+
+@media (max-width: 29rem) {
+  .exp-views {
+    width: 100%;
+  }
+  .exp-views .qd-action {
+    flex: 1;
+  }
+  /* 뷰어의 다섯 버튼이 320px 화면 한 줄에도 들어가게 여백만 줄인다. */
+  .exp-viewer figure > div:last-child > div {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  .exp-viewer figure > div:last-child {
+    padding-inline: 6px !important;
+  }
+  .exp-viewer button:last-child {
+    padding-inline: 4px !important;
+  }
+}
+
+/* 눈금은 세 그림에서 같은 값이다. 이름과 선 색을 함께 표시한다. */
+.exp-scope {
+  display: grid;
+  grid-template-rows: repeat(3, minmax(5.25rem, 1fr)) auto auto;
+  gap: 0.375rem;
+  min-height: var(--panel-height);
+  padding: 1.1rem 1.25rem 0.5rem;
+  color: #d6dfe5;
+}
+
+.exp-trace-x { --trace: #54ead7; }
+.exp-trace-y { --trace: #99c7ff; }
+.exp-trace-z { --trace: #ffd6a1; }
+
+.exp-trace {
+  display: flex;
+  flex-direction: column;
+}
+
+.exp-trace > div {
+  flex: 1;
+}
+
+.exp-trace strong,
+.exp-trace svg {
+  color: var(--trace);
+}
+
+.exp-trace svg {
+  /* SVG의 가로세로 비율 대신 남은 칸을 채워 세 선의 눈금을 맞춘다. */
+  width: 0;
+  min-height: 3.75rem;
+  align-self: stretch;
+  cursor: crosshair;
+  background-image:
+    linear-gradient(to right, #ffffff1a 1px, transparent 1px),
+    linear-gradient(to bottom, #ffffff14 1px, transparent 1px);
+  background-size: 12.5% 25%;
+}
+
+@media (max-width: 30rem) {
+  .exp-scope {
+    padding-inline: 0.875rem;
+    grid-template-rows: repeat(3, minmax(6.75rem, 1fr)) auto auto;
+  }
+  .exp-trace figcaption {
+    flex-direction: column;
+  }
+}
+
+/* 상한과 배경음은 누르기 쉬운 크기로 나눠 놓는다. */
+.exp-ages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+  gap: 0.5rem;
+  margin-block: 1.25rem;
+}
+
+.exp-ages .qd-action {
+  position: relative;
+  padding: 0.5rem 0.125rem;
+  font-size: 0.875rem;
+}
+
+.exp-ages b {
+  display: block;
+  font-size: 1.125rem;
+}
+
+.exp-sound {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.5rem;
+  min-height: 5.5rem;
+  border: 1px solid var(--color-control-line);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.exp-sound:has(:checked) {
+  color: var(--color-brand-dark);
+  font-weight: 700;
+  border-color: var(--color-brand);
+  box-shadow: inset 0 0 0 1px currentColor;
+  background: var(--color-selected);
+}
+
+.exp-sound:has(:focus-visible) {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-gap);
+}
