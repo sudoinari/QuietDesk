@@ -1,0 +1,59 @@
+/* 구역별로 지도를 확대해도 좌석은 의자 위치에 고정된다. */
+.qd-plan {
+  position: relative;
+  width: 100%;
+  margin-inline: auto;
+  border-radius: .65rem;
+  overflow: hidden;
+  background: #f1eee6;
+  box-shadow: inset 0 0 0 1px #ddd6c9;
+}
+.qd-seat {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border-radius: .34rem;
+  border-width: 1px;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+  font-size: clamp(11px, 1vw, 12px);
+  font-weight: 750;
+  box-shadow: 0 1px 2px #40321d1a;
+}
+.qd-seat[aria-disabled] { cursor: default; }
+.qd-seat[aria-pressed="true"] { box-shadow: 0 0 0 1px white, 0 0 0 3px var(--color-brand-dark); z-index: 1; }
+.qd-seat:focus-visible, .qd-seat:not([aria-disabled]):hover {
+  z-index: 2;
+  outline: 2px solid var(--color-logo-navy);
+  outline-offset: 1px;
+}
+.qd-seat svg { width: 1em; height: 1em; }
+
+/* 작은 화면에서도 마지막 입력칸과 키보드 초점이 요약에 가리지 않게 한다. */
+.qd-booking :is(button, a, input, select) { scroll-margin-bottom: 9rem; }
+.qd-summary {
+  position: sticky;
+  z-index: 10;
+  bottom: 0;
+  margin-top: 1.5rem;
+  padding: .75rem 0 max(.75rem, env(safe-area-inset-bottom));
+  background: var(--color-paper);
+  border-top: 1px solid var(--color-line);
+}
+@media (width < 40rem) {
+  .qd-summary {
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    box-shadow: 0 -6px 12px #49331008;
+  }
+}
+@media (width >= 64rem) and (height >= 45rem) {
+  .qd-map { position: sticky; top: .75rem; }
+}
+.qd-booking .study-room-stage { height: min(max(185px, 60cqw), 52dvh); }
+.qd-booking .study-room-foot p { font-size: .8125rem; }
+.qd-booking .study-room-tools :is(button, select) { font-size: .875rem; }
