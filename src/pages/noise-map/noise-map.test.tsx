@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
@@ -89,6 +89,10 @@ describe('소음 지도 화면', () => {
     expect(within(exampleMap).getByRole('button', { name: /^F01 / })).toHaveAttribute('data-tone', 'example')
     expect(within(exampleMap).getByRole('button', { name: /^A01 / })).toHaveAttribute('data-tone', 'empty')
     expect(screen.queryByRole('region', { name: '좌석 추천' })).not.toBeInTheDocument()
+    // 예시 층에는 실제 예약 상태를 섞지 않고, 한 건의 값을 평균이라고 쓰지 않는다.
+    const detail = within(screen.getByRole('region', { name: '선택 좌석' }))
+    expect(detail.getByText('합성 예시 · 최근 한 건 -60.0 dBFS')).toBeInTheDocument()
+    expect(detail.queryByText(/빈자리|시간 겹침/)).not.toBeInTheDocument()
   })
 
   it('같은 기기 확인 전에는 추천을 보류하고 확인 뒤 표본 수·변동성·돌발음·예약 추천을 보여준다', async () => {
@@ -123,6 +127,28 @@ describe('소음 지도 화면', () => {
     expect(within(detail).getByText('8,640,000개')).toBeInTheDocument()
     expect(within(detail).getByText('1.0 dB')).toBeInTheDocument()
     expect(within(detail).getByText('분당 2.0회')).toBeInTheDocument()
+  })
+
+  it('예약 화면이 받지 못하는 48시간 뒤 시각은 막고, 내 고정석은 빈자리로 보여준다', async () => {
+    const services = createDemoServices({ clock: createManualClock(NOW) })
+    await services.auth.signIn({ kind: 'demo', accountId: 'demo-sky' })
+    const bought = await services.passes.purchase({
+      requestId: 'buy-fixed',
+      item: { kind: 'product', productId: 'fixed-30', seatId: 'F05' },
+      expectedTotalWon: 200_000,
+      payment: 'approve',
+    })
+    if (!bought.ok) throw new Error(bought.error.message)
+    renderNoiseMap(services)
+    expect(await screen.findByRole('button', { name: /^F05 .*빈자리$/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^F12 .*시간 겹침$/ })).toBeInTheDocument()
+
+    const start = screen.getByLabelText('예약 시작')
+    fireEvent.change(start, { target: { value: '2026-12-30T12:00' } })
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    fireEvent.change(start, { target: { value: '2026-12-30T12:01' } })
+    expect(screen.getByRole('alert')).toHaveTextContent('지금부터 48시간 안의 시작 시각을 골라 주세요.')
+    expect(start).toHaveAttribute('aria-invalid', 'true')
   })
 
   it('이동 검토 중에는 옮기지 않고 이동 직전 선점되면 오류를 알리며 현재 자리를 유지한다', async () => {

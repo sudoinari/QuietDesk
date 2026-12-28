@@ -2,13 +2,13 @@
 .space-lab {
   width: min(100% - 48px, 1104px);
   margin: 0 auto;
-  padding: clamp(22px, 4vw, 48px) 0 72px;
+  padding: 32px 0 72px;
   font-size: 15px;
   font-variant-numeric: tabular-nums;
   line-height: 1.55;
 }
 .space-lab :is(div, section, aside, label) { min-width: 0; }
-.space-lab h1 { font-size: clamp(30px, 3.2vw, 44px); font-weight: 760; letter-spacing: -.055em; }
+.space-lab h1 { font-size: 30px; font-weight: 700; }
 .space-lab h2 { font-size: var(--text-section); font-weight: 720; margin-bottom: 12px; }
 .space-lab p { font-size: 14px; color: var(--color-muted); margin-top: 5px; line-height: 1.7; }
 .sp-intro, .sp-line, .sp-key, .sp-results, .sp-fields, .space-lab form, .sp-split {
@@ -48,7 +48,8 @@
 .sp-section { border-top: 1px solid var(--color-line); margin-top: 30px; padding-top: 28px; }
 .sp-section small { color: var(--color-muted); font-size: 14px; font-weight: 500; }
 .sp-tabs, .sp-count { display: flex; align-items: center; }
-.sp-tabs { padding: 4px; background: #eae8e2; border-radius: 13px; margin-bottom: 14px; }
+/* 다른 화면의 전환 버튼(qd-segment)과 같은 흰 바탕과 테두리를 쓴다. */
+.sp-tabs { padding: 4px; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 16px; margin-bottom: 14px; }
 .space-lab button, .space-lab select, .space-lab input, .space-lab summary {
   min-height: 44px;
   max-width: 100%;
@@ -82,6 +83,7 @@
 .space-lab aside p { font-size: 13px; }
 
 /* 지도 위 글씨와 격자 탐색기 */
+.sp-wait { aspect-ratio: 18/11.2; border-radius: 14px; background: #eae8e2; }
 .sp-map { position: relative; }
 .sp-map canvas { display: block; width: 100%; aspect-ratio: 18/11.2; border-radius: 14px; cursor: crosshair; }
 .sp-tip, .sp-cross { position: absolute; pointer-events: none; }

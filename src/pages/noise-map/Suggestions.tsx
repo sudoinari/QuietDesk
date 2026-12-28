@@ -36,7 +36,7 @@ function MoveChoice({ id, session, busy, onMove }: Pick<SuggestionsProps, 'busy'
 }
 
 export function Suggestions({ result, range, session, busy, onMove }: SuggestionsProps) {
-  if (result.reason === 'full') return <p>전체 시간 동안 비어 있는 자리가 없어요.</p>
+  if (result.reason === 'full') return <p>이용 시간 내내 비어 있는 자리가 없어요.</p>
   if (result.reason === 'unconfirmed') return <p>같은 기기로 잰 내 기록을 선택하면 비교할 수 있어요.</p>
   if (result.reason === 'insufficient') return (
     <p>표본이 부족해 추천을 보류해요. {session ? '현재 자리와 빈자리에' : '빈자리 두 곳에'} 각각 {MIN_RECORDS}회 이상 비교할 실측이 필요해요.</p>

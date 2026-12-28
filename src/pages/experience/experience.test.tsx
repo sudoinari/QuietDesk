@@ -99,7 +99,7 @@ describe('누구나 보는 영역', () => {
     const group = within(screen.getByRole('group', { name: '연령별 음량 상한' }))
     expect(group.getAllByRole('button')).toHaveLength(5)
     for (const [age, dba] of [['10세 이하', 75], ['11~19세', 75], ['20~40세', 80], ['41~60세', 80], ['61세 이상', 75]]) {
-      const button = group.getByRole('button', { name: `${age} · ${dba}` })
+      const button = group.getByRole('button', { name: `${age} · ${dba} dBA` })
       fireEvent.click(button)
       expect(group.getAllByRole('button', { pressed: true })).toEqual([button])
       expect(screen.getByText(`설계 목표 ${dba}dBA · 주 40시간 기준`)).toBeInTheDocument()
@@ -133,6 +133,10 @@ describe('누구나 보는 영역', () => {
     expect(screen.getByText(/남는 소리가 없어요/)).toBeInTheDocument()
     fireEvent.change(screen.getByRole('slider', { name: '위상 오차' }), { target: { value: '180' } })
     expect(screen.getByText(/원본보다 6\.0dB 커져요/)).toBeInTheDocument()
+    // 위상이 맞아도 역위상이 원본의 두 배를 넘으면 커진다. 0.2를 0.8로 지우면 0.6이 남아 9.5dB 커진다.
+    fireEvent.change(screen.getByRole('slider', { name: '위상 오차' }), { target: { value: '0' } })
+    fireEvent.change(screen.getByRole('slider', { name: '원본 진폭' }), { target: { value: '0.2' } })
+    expect(screen.getByText(/원본보다 9\.5dB 커져요\. 위상이 어긋나거나 역위상이 너무 크면/)).toBeInTheDocument()
     expect(describeChange(0, 0, null)).toContain('원본 소리가 없어')
   })
 

@@ -82,12 +82,14 @@ export default function ResearchSpacePage() {
       {result && <Results result={result} />}
     </div>
     <div aria-live="polite" className="sp-status">
-      {error || (pending ? result ? <span>새 조건 계산 중 · 이전 결과 표시</span> : '준비 중' :
+      {error || (pending ? result ? <span>새 조건 계산 중 · 이전 결과 표시</span> : '음파를 계산하고 있습니다.' :
         !sources.length ? '입실 중인 좌석이 없습니다. 대표 음원이나 50석 전체를 선택하세요.' :
         result?.field.combination === 'silent' ? '모든 진폭이 0이라 감소량을 계산할 수 없습니다.' : '')}
     </div>
     <div className="sp-work">
       <div aria-busy={pending}>
+        {/* 첫 계산이 끝날 때 조작부가 밀리지 않게 지도 자리를 비워 둔다. */}
+        {!result && pending && <div className="sp-wait" aria-hidden="true" />}
         {result && <>
           <MapPanel result={result} selected={selected} />
           <p className="sp-note">목표점에서 합성파와 반대인 파를 만듭니다. 진폭 상한을 적용한 출력은 필요한 진폭의

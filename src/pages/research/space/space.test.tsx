@@ -30,9 +30,9 @@ it('화면의 목표·이웃 RMS, 감소량, 격자 비율, 지연 실험을 계
     terminate() {}
   })
   render(<ServicesProvider services={createDemoServices()}><ResearchSpacePage /></ServicesProvider>)
-  expect(screen.getByText('준비 중')).toBeInTheDocument()
+  expect(screen.getByText('음파를 계산하고 있습니다.')).toBeInTheDocument()
   flushCalculation()
-  expect(screen.queryByText('준비 중')).not.toBeInTheDocument()
+  expect(screen.queryByText('음파를 계산하고 있습니다.')).not.toBeInTheDocument()
   const map = within(screen.getByLabelText('공간 지도'))
   expect(map.getByText('음원 3개')).toBeInTheDocument()
   const sources = seatSources({ mode: 'representative', seatIds: ['A05', 'C03', 'F08'] }, 42)

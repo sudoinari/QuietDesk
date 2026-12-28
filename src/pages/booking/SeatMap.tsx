@@ -122,7 +122,7 @@ export function SeatMap({ zone, onZone, markOf, onPick, moving = false }: SeatMa
               }}
             >
               <span>{seat.id}</span>
-              <span className="flex items-center justify-center gap-px text-[.8em] font-semibold">
+              <span className="flex items-center justify-center gap-px text-[.9em] lg:text-[.8em] font-semibold">
                 <StatusIcon mark={mark} />
                 {MARKS[mark].short}
               </span>

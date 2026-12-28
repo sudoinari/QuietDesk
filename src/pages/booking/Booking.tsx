@@ -437,7 +437,7 @@ export function Booking() {
               {seat && blockedReason ? ` · ${blockedReason}` : ''}
             </span>
           </p>
-          <div className="ml-auto flex flex-col items-end gap-1 sm:flex-row sm:gap-5">
+          <div className="ml-auto flex flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-5">
             <p className="font-bold text-brand-dark sm:text-2xl" aria-live="polite">{minutes === null ? '—' : formatWon(totalWon)}</p>
             {member ? (
               <Button className="max-sm:px-3 max-sm:text-sm" disabled={blockedReason !== null || opening} onClick={() => void openReview()}>

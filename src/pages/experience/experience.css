@@ -32,7 +32,8 @@
 
 .exp-toolbar {
   display: flex;
-  min-height: 3rem;
+  /* 전환 버튼의 높이와 같아 두 패널의 윗선이 맞는다. */
+  min-height: 3.375rem;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
@@ -120,27 +121,9 @@
   text-underline-offset: 3px;
 }
 
-.exp-views {
-  display: flex;
-  gap: 0.25rem;
-}
-
-.exp-views .qd-action {
-  position: relative;
-  min-height: 2.75rem;
-  width: 4rem;
-  padding: 0.5rem 0;
-  border-radius: 0.65rem;
+.exp-views button {
+  min-width: 4rem;
   font-size: 0.875rem;
-}
-
-.exp-views .qd-action:not([aria-pressed="true"]) {
-  background: transparent;
-  border-color: transparent;
-}
-
-.exp-views .qd-action:hover {
-  border-color: var(--color-brand);
 }
 
 /* 선택 표시가 생겨도 버튼이나 주변의 글자가 밀리지 않는다. */
@@ -148,19 +131,12 @@
   position: absolute;
   font-size: 0.75rem;
   bottom: 0.5rem;
-  left: 0.45rem;
-}
-
-.exp-views .qd-action {
-  gap: 0.25rem;
+  left: 0.25rem;
 }
 
 @media (max-width: 29rem) {
   .exp-views {
     width: 100%;
-  }
-  .exp-views .qd-action {
-    flex: 1;
   }
   /* 뷰어의 다섯 버튼이 320px 화면 한 줄에도 들어가게 여백만 줄인다. */
   .exp-viewer figure > div:last-child > div {
@@ -228,9 +204,16 @@
 /* 상한과 배경음은 누르기 쉬운 크기로 나눠 놓는다. */
 .exp-ages {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.5rem;
   margin-block: 1.25rem;
+}
+
+/* 다섯 칸이 좁으면 셋과 둘로 나눈다. 한 칸만 아래로 떨어지지 않는다. */
+@media (max-width: 30rem) {
+  .exp-ages {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .exp-ages .qd-action {
@@ -242,6 +225,11 @@
 .exp-ages b {
   display: block;
   font-size: 1.125rem;
+}
+
+.exp-ages small {
+  margin-left: 0.125rem;
+  font-size: 0.75rem;
 }
 
 .exp-sound {

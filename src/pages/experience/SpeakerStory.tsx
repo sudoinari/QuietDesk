@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import type { mountSpeaker, SpeakerPartId, SpeakerView } from '@/three/speaker'
 // 부품 표는 3D 코드 없이도 읽을 수 있다. 무거운 뷰어는 화면이 뜬 뒤에 내려받는다.
 import { speakerParts } from '@/three/speaker/parts'
-import { Button, ChoiceButton } from '@/ui'
+import { Button } from '@/ui'
 
 const VIEWS: readonly { readonly view: SpeakerView; readonly label: string }[] = [
   { view: 'exterior', label: '외형' },
@@ -152,11 +152,11 @@ export function SpeakerStory() {
         <div className="exp-toolbar">
           <h2 id={headingId} className="exp-title">QuietDesk 스피커<span className="sr-only"> 구조</span></h2>
           {ready && (
-            <div role="group" aria-label="보는 방식" className="exp-views">
+            <div role="group" aria-label="보는 방식" className="exp-views qd-segment">
               {VIEWS.map(({ view: mode, label }) => (
-                <ChoiceButton key={mode} selected={view === mode} onClick={() => chooseView(mode)}>
+                <button key={mode} type="button" aria-pressed={view === mode} onClick={() => chooseView(mode)}>
                   {label}
-                </ChoiceButton>
+                </button>
               ))}
             </div>
           )}

@@ -81,7 +81,7 @@ function ProductRow({ product, now, dailyHours, onBuy, children }: {
           <p className="mt-1 text-sm text-brand-dark">매일 {dailyHours}시간 이용 시 시간당 약 {hourlyEstimate(product, dailyHours)}</p>
         )}
         <p className="mt-1 text-sm text-muted">
-          {product.validDays}일권 · 예상 만료 {expiryText(now + product.validDays * MS_PER_DAY)}
+          유효 {product.validDays}일 · 예상 만료 {expiryText(now + product.validDays * MS_PER_DAY)}
         </p>
       </div>
       <div className="flex flex-col items-end gap-2 sm:flex-row sm:items-center sm:gap-5">
@@ -283,10 +283,10 @@ function Passes() {
         <KioskLock />
       )}
 
-      <div role="group" aria-label="이용권 종류" className="mt-6 grid grid-cols-4 rounded-xl border border-line bg-surface p-1 sm:max-w-md">
+      <div role="group" aria-label="이용권 종류" className="qd-segment mt-6 sm:max-w-md">
         {TABS.map(({ id, label }) => (
           <button key={id} type="button" aria-pressed={tab === id} onClick={() => { setTab(id); command.clearError() }}
-            className="min-h-11 rounded-lg text-sm font-semibold text-muted aria-pressed:bg-brand aria-pressed:text-white sm:text-base">
+            className="px-1 text-sm sm:text-base">
             {label}
           </button>
         ))}
@@ -363,7 +363,7 @@ function Passes() {
                 <p>
                   <strong className="text-2xl">{formatWon(custom.value.priceWon)}</strong>
                   <span className="block text-sm text-muted">
-                    {unitPrice(custom.value)} · {custom.value.validDays}일권
+                    {unitPrice(custom.value)} · 유효 {custom.value.validDays}일
                     <span className="block">예상 만료 {expiryText(now + custom.value.validDays * MS_PER_DAY)}</span>
                   </span>
                 </p>

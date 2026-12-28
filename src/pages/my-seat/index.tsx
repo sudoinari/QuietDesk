@@ -70,7 +70,7 @@ function MySeat() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-5 py-10 sm:px-6">
+    <div className="mx-auto max-w-6xl px-5 py-8 sm:px-6">
       <h1 className="text-3xl font-bold">내 좌석</h1>
       <p
         ref={noticeRef}

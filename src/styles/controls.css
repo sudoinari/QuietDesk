@@ -64,7 +64,37 @@
     .qd-plain:hover { text-decoration: underline; text-underline-offset: 0.25em; }
   }
 
-  .qd-action:disabled, .qd-input:disabled {
+  /* 여러 보기 가운데 하나를 고르는 전환 버튼. 모든 화면이 같은 선택 모양을 쓴다. */
+  .qd-segment {
+    display: flex;
+    padding: 0.25rem;
+    border: 1px solid var(--color-line);
+    border-radius: 1rem;
+    background: var(--color-surface);
+  }
+
+  .qd-segment button {
+    display: inline-flex;
+    flex: 1;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius-control);
+    font-weight: 650;
+    white-space: nowrap;
+  }
+
+  .qd-segment button:hover { color: var(--color-brand-dark); }
+
+  .qd-segment button[aria-pressed="true"] {
+    background: var(--color-brand);
+    color: var(--color-surface);
+  }
+
+  /* 초점을 잃지 않게 aria-disabled로 막은 버튼도 비활성 모양을 똑같이 쓴다. */
+  .qd-action:disabled, .qd-action[aria-disabled="true"], .qd-input:disabled {
     background: var(--color-unavailable);
     border-color: var(--color-control-line);
     color: var(--color-muted);

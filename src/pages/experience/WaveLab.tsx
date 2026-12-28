@@ -56,7 +56,7 @@ export function describeChange(beforeRms: number, afterRms: number, reduction: n
   if (Math.abs(reduction) < 0.05) return '원본과 크기가 거의 같아요.'
   return reduction > 0
     ? `원본보다 ${reduction.toFixed(1)}dB 작아져요.`
-    : `원본보다 ${(-reduction).toFixed(1)}dB 커져요. 위상이 어긋나면 오히려 커질 수 있어요.`
+    : `원본보다 ${(-reduction).toFixed(1)}dB 커져요. 위상이 어긋나거나 역위상이 너무 크면 오히려 커질 수 있어요.`
 }
 
 const signed = (value: number) => (Math.abs(value) < 0.005 ? '0.00' : value.toFixed(2))
@@ -140,7 +140,7 @@ export function WaveLab() {
             value={cursorMs}
             aria-valuetext={`${cursorMs.toFixed(1)}ms, 원본 ${signed(cursor.x)}, 역위상 ${signed(cursor.y)}, 합성 ${signed(cursor.z)}`}
             onChange={(event) => setCursorMs(Number(event.target.value))}
-            className="h-10 min-w-0 flex-1 accent-teal-300"
+            className="h-11 min-w-0 flex-1 accent-teal-300"
           />
         </label>
       </div>
@@ -166,7 +166,7 @@ export function WaveLab() {
               step={step}
               value={settings[key]}
               onChange={(event) => setSettings({ ...settings, [key]: Number(event.target.value) })}
-              className="h-9 w-full accent-brand"
+              className="h-11 w-full accent-brand"
             />
           </label>
         ))}

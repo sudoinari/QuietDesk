@@ -1,6 +1,7 @@
 // 집중 사운드 조작 화면. 체험 화면이 그대로 가져다 쓴다.
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { PREVIEW_MAX_SECONDS, type DenyReason } from '@/contracts'
+import { Button } from '@/ui'
 import { SOUND_KINDS, SOUND_LABELS } from './noise'
 import { MAX_TIMER_MINUTES, TIMER_PRESETS, type SoundPlayer, type SoundProblem, type SoundState, type SoundStopReason } from './player'
 import { useFocusSound, type FocusSoundOptions } from './useFocusSound'
@@ -94,7 +95,7 @@ function TimerField({ player, minutes }: { player: SoundPlayer; minutes: number 
             <input
               type="radio"
               name={name}
-              className="size-4 accent-brand"
+              className="size-5 accent-brand"
               checked={!custom && minutes === value}
               onChange={() => choose(value)}
             />
@@ -102,7 +103,7 @@ function TimerField({ player, minutes }: { player: SoundPlayer; minutes: number 
           </label>
         ))}
         <label className={choice}>
-          <input type="radio" name={name} className="size-4 accent-brand" checked={custom} onChange={() => setCustom(true)} />
+          <input type="radio" name={name} className="size-5 accent-brand" checked={custom} onChange={() => setCustom(true)} />
           직접 입력
         </label>
       </div>
@@ -117,13 +118,11 @@ function TimerField({ player, minutes }: { player: SoundPlayer; minutes: number 
               value={draft}
               aria-invalid={invalid}
               onChange={(event) => setDraft(event.target.value)}
-              className="min-h-11 w-28 rounded-md border border-line bg-white px-3"
+              className="qd-input w-28"
             />
             분
           </label>
-          <button type="submit" className="min-h-11 rounded-md border border-line px-4 font-semibold">
-            타이머 설정
-          </button>
+          <Button type="submit" variant="secondary">타이머 설정</Button>
           {invalid && (
             <p role="alert" className="w-full text-sm">
               1분부터 {MAX_TIMER_MINUTES}분까지 정수로 입력해 주세요.
@@ -142,15 +141,13 @@ export function SoundPanel(props: FocusSoundOptions) {
   const kindName = useId()
   const playing = state.status === 'playing'
   const playLabel = denyReason === null ? '재생' : `${PREVIEW_MAX_SECONDS}초 미리듣기`
-  const secondary =
-    'min-h-11 rounded-md border border-line px-4 font-semibold aria-disabled:opacity-40 aria-pressed:bg-wood'
 
   return (
     <section aria-labelledby={headingId} className="space-y-5">
       <div>
-        <h2 id={headingId} className="text-2xl font-bold">
+        <h3 id={headingId} className="text-xl font-bold">
           집중 사운드
-        </h2>
+        </h3>
         <p className="mt-1 text-muted">
           {denyReason === null
             ? '입실한 동안 이어서 들을 수 있어요.'
@@ -166,7 +163,7 @@ export function SoundPanel(props: FocusSoundOptions) {
               <input
                 type="radio"
                 name={kindName}
-                className="size-4 accent-brand"
+                className="size-5 accent-brand"
                 checked={state.kind === kind}
                 onChange={() => player.setKind(kind)}
               />
@@ -178,19 +175,15 @@ export function SoundPanel(props: FocusSoundOptions) {
 
       {/* 누른 버튼이 비활성화되면 키보드 포커스를 잃으므로, 재생 버튼 하나가 일시정지를 겸한다. */}
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={playing ? player.pause : play}
-          className="min-h-11 min-w-36 rounded-md bg-brand px-6 font-semibold text-white"
-        >
+        <Button onClick={playing ? player.pause : play} className="min-w-36">
           {playing ? '일시정지' : playLabel}
-        </button>
-        <button type="button" aria-disabled={state.status === 'idle'} onClick={() => player.stop()} className={secondary}>
+        </Button>
+        <Button variant="secondary" aria-disabled={state.status === 'idle'} onClick={() => player.stop()}>
           정지
-        </button>
-        <button type="button" aria-pressed={state.muted} onClick={() => player.setMuted(!state.muted)} className={secondary}>
+        </Button>
+        <Button variant="secondary" aria-pressed={state.muted} onClick={() => player.setMuted(!state.muted)}>
           음소거
-        </button>
+        </Button>
       </div>
 
       <label className="flex min-h-11 max-w-md items-center gap-3">

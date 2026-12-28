@@ -42,33 +42,34 @@ function NoiseMap({ memberId }: { memberId: string | null }) {
   const mine = useLiveQuery('mine', async () => memberId ? measurements.listMine() : ok<MeasurementSummary[]>([]))
   const funding = current?.reservation.funding
   const passId = funding?.kind === 'pass' ? funding.passId : null
-  const pass = useLiveQuery('pass-' + passId, async () => {
-    if (!passId) return ok(false)
-    const result = await passes.listMine()
-    if (!result.ok) return result
-    const found = result.value.find((item) => item.id === passId)
-    return found ? ok(found.kind === 'fixed-seat') : fail('pass-not-usable', '이용권을 확인할 수 없어요.')
-  })
+  const myPasses = useLiveQuery('passes', async () => (memberId ? passes.listMine() : ok([])))
+  const fundingPass = myPasses.data?.find((item) => item.id === passId)
+  const passMissing = passId && myPasses.data && !fundingPass
+    ? { message: '이용권을 확인할 수 없어요.' } : null
   // 남은 시간은 줄어들기만 하므로 처음 확인한 구간에서 지난 부분을 매번 빼면 된다.
   const occupancy = useLiveQuery(`${connection}-${session ? 'move' : range?.startAt}-${range?.endAt}`,
     async () => range && connected ? reservations.listOccupancy(range) : ok([]))
   const currentId = session?.seatId ?? null
-  const free = range && connected && occupancy.data && !occupancy.error
-    ? freeSeats(occupancy.data, range, currentId) : null
+  // 예약 화면과 같이 내 고정석은 나에게 막힌 자리로 보지 않는다.
+  const ownFixed = new Set((myPasses.data ?? []).flatMap((item) =>
+    range && item.kind === 'fixed-seat' && item.seatId && item.expiresAt >= range.endAt ? [item.seatId] : []))
+  const free = range && connected && occupancy.data && !occupancy.error && myPasses.data
+    ? freeSeats(occupancy.data.filter((row) => row.state !== 'fixed' || !ownFixed.has(row.seatId)), range, currentId) : null
 
   const groups = memberId && mine.data && !mine.error ? measurementGroups(mine.data, memberId, now) : []
   const active = groups.find((item) => item.key === confirmation?.key)
   const layer = source === 'measured' && confirmation && active
     ? confirmedLayer(active, confirmation.ids) : previewLayer(shared.data ?? [], source, now)
   const selected = chosen ?? currentId ?? layer.seats.keys().next().value ?? SEAT_LAYOUTS[0].id
-  const map = { layer, selected, current: currentId, free }
-  const error = shared.error ?? mine.error ?? occupancy.error ?? pass.error
+  // 합성 예시에는 실제 예약 상태를 섞지 않는다.
+  const map = { layer, selected, current: currentId, free: source === 'measured' ? free : null }
+  const error = shared.error ?? mine.error ?? occupancy.error ?? myPasses.error ?? passMissing
 
   function reload() {
     shared.reload()
     mine.reload()
     occupancy.reload()
-    pass.reload()
+    myPasses.reload()
     void refresh()
   }
 
@@ -100,10 +101,10 @@ function NoiseMap({ memberId }: { memberId: string | null }) {
     if (!connected) return <p>연결이 복구된 뒤 빈자리를 확인할 수 있어요.</p>
     if (status === 'error' || error) return <p>자료가 확인될 때까지 추천을 보류해요.</p>
     if (!range) return <p>이용 시간을 확인해 주세요.</p>
-    if (status !== 'ready' || !free || pass.data === null || !mine.data) return <p>이용 상태를 확인하고 있어요.</p>
+    if (status !== 'ready' || !free || !mine.data) return <p>이용 상태를 확인하고 있어요.</p>
     if (session && session.state !== 'in-use') return <p>외출에서 복귀한 뒤 이동할 수 있어요.</p>
-    if (pass.data) return <p>고정석권은 지정된 좌석에서만 이용할 수 있어요.</p>
-    if (!free.size) return <p>전체 시간 동안 비어 있는 자리가 없어요.</p>
+    if (fundingPass?.kind === 'fixed-seat') return <p>고정석권은 지정된 좌석에서만 이용할 수 있어요.</p>
+    if (!free.size) return <p>이용 시간 내내 비어 있는 자리가 없어요.</p>
     if (!groups.length) {
       return (
         <p>같은 기기로 확인된 실측이 부족해 추천을 보류해요.{' '}
@@ -116,10 +117,10 @@ function NoiseMap({ memberId }: { memberId: string | null }) {
   }
 
   return (
-    <div className="noise-page mx-auto max-w-6xl px-5 py-section sm:px-6">
+    <div className="noise-page mx-auto max-w-6xl px-5 py-8 sm:px-6">
       <div className="noise-heading">
-        <h1 className="text-display font-bold tracking-tight">소음 지도</h1>
-        <div className="noise-toggle" role="group" aria-label="자료 출처">
+        <h1 className="text-3xl font-bold">소음 지도</h1>
+        <div className="qd-segment" role="group" aria-label="자료 출처">
           {(['measured', 'synthetic'] as const).map((key) => (
             <button key={key} type="button" aria-pressed={key === source} disabled={command.busy}
               onClick={() => { setSource(key); setChosen(null); setMessage(''); command.clearError() }}>{DATA_SOURCE_LABEL[key]}</button>
@@ -145,7 +146,7 @@ function NoiseMap({ memberId }: { memberId: string | null }) {
       {!shared.data && !shared.error && <p role="status">측정 기록을 불러오고 있어요.</p>}
       {shared.data && (
         <div className="noise-board">
-          <SeatMap {...map} free={source === 'measured' ? free : null} onSelect={setChosen} />
+          <SeatMap {...map} onSelect={setChosen} />
           <div className="min-w-0">
             <SeatDetail {...map} />
             {source === 'measured' && (
@@ -166,7 +167,7 @@ function NoiseMap({ memberId }: { memberId: string | null }) {
 
 export default function NoiseMapPage() {
   const auth = useAuthState()
-  if (auth.status === 'loading') return <p role="status">계정을 확인하고 있어요.</p>
+  if (auth.status === 'loading') return <p role="status" className="mx-auto max-w-6xl px-5 py-8 text-muted sm:px-6">계정을 확인하고 있어요.</p>
   const memberId = auth.status === 'signed-in' ? auth.member.id : null
   return <NoiseMap key={memberId} memberId={memberId} />
 }

@@ -50,7 +50,7 @@ export default function ExperiencePage({ micEnvironment, createContext }: Props)
   return (
     <div className="exp-page mx-auto max-w-6xl px-5 pb-16 sm:px-6">
       <header className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 py-6 sm:py-8">
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">소음 제어 체험</h1>
+        <h1 className="text-3xl font-bold">소음 제어 체험</h1>
         <nav aria-label="체험 바로가기" className="flex flex-wrap gap-x-4 text-sm font-semibold text-brand-dark sm:gap-x-6">
           <a href="#waves">파형 비교</a>
           <a href="#listen">미리듣기</a>
@@ -72,7 +72,7 @@ export default function ExperiencePage({ micEnvironment, createContext }: Props)
           <div role="group" aria-label="연령별 음량 상한" className="exp-ages">
             {AGE_GROUPS.map((group) => (
               <ChoiceButton key={group.id} selected={age.id === group.id} onClick={() => setAge(group)}>
-                <span>{group.label} <span className="sr-only">· </span><b>{group.targetDba}</b></span>
+                <span>{group.label} <span className="sr-only">· </span><b>{group.targetDba}<small>dBA</small></b></span>
               </ChoiceButton>
             ))}
           </div>

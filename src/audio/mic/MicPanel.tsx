@@ -121,7 +121,7 @@ function Results({ snapshot, processing }: { snapshot: SignalSnapshot; processin
       </dl>
 
       <div>
-        <h3 className="font-semibold">주요 주파수(최대 3개)</h3>
+        <h4 className="font-semibold">주요 주파수(최대 3개)</h4>
         {snapshot.peaks.length === 0 ? (
           <p>뚜렷한 주파수가 없어요.</p>
         ) : (
@@ -195,7 +195,7 @@ function SaveForm({ save, deviceGroup, conditions, onDeviceGroup, onConditions }
 
   return (
     <form onSubmit={submit} className="space-y-3 border-t border-line pt-5">
-      <h3 className="font-semibold">측정 요약 저장</h3>
+      <h4 className="font-semibold">측정 요약 저장</h4>
       <div className="grid max-w-xs gap-2">
         <label htmlFor={deviceId}>어떤 마이크로 쟀나요?</label>
         <select id={deviceId} value={deviceGroup} onChange={(event) => onDeviceGroup(event.target.value)} className="qd-input">
@@ -212,7 +212,7 @@ function SaveForm({ save, deviceGroup, conditions, onDeviceGroup, onConditions }
             <label key={condition} className={choice}>
               <input
                 type="checkbox"
-                className="size-4 accent-brand"
+                className="size-5 accent-brand"
                 checked={conditions.includes(condition)}
                 onChange={(event) =>
                   onConditions(
@@ -230,7 +230,7 @@ function SaveForm({ save, deviceGroup, conditions, onDeviceGroup, onConditions }
       <label className={choice}>
         <input
           type="checkbox"
-          className="size-4 shrink-0 accent-brand"
+          className="size-5 shrink-0 accent-brand"
           checked={consent}
           onChange={(event) => setConsent(event.target.checked)}
         />
@@ -258,9 +258,9 @@ export function MicPanel(props: UseMicMeterOptions) {
   return (
     <section aria-labelledby={headingId} className="space-y-5">
       <div>
-        <h2 id={headingId} className="text-2xl font-bold">
+        <h3 id={headingId} className="text-xl font-bold">
           소음 측정
-        </h2>
+        </h3>
         <p className="mt-1 text-muted">
           {denyReason === null
             ? '마이크 소리는 이 기기에서 계산에만 써요. 녹음하거나 스피커로 내보내지 않아요.'

@@ -62,10 +62,10 @@ export function SeatPicker({ selected, markOf, occupancy, speakerSeat, onPick, m
     <div className="mt-4 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-8">
       <section aria-label="좌석 지도" className="qd-map min-w-0">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <div role="group" aria-label="지도 방식" className="inline-flex rounded-xl border border-line bg-surface p-1">
+          <div role="group" aria-label="지도 방식" className="qd-segment">
             {(['2d', '3d'] as const).map((id) => (
               <button key={id} type="button" aria-pressed={mode === id} onClick={() => setMode(id)}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-bold aria-pressed:bg-brand aria-pressed:text-white sm:px-5 sm:text-base">
+                className="text-sm sm:px-5 sm:text-base">
                 <svg aria-hidden="true" className="hidden sm:block" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
                   <path d={id === '2d' ? 'M2 2h6v6H2z M12 2h6v6h-6z M2 12h6v6H2z M12 12h6v6h-6z' : 'M10 1l8 4.5v9L10 19l-8-4.5v-9z M2 5.5l8 4.5 8-4.5M10 10v9'} />
                 </svg>
