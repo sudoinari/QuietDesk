@@ -545,7 +545,12 @@ function DonePanel({
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => heading.current?.focus(), [])
-  const { seatId, range } = done.reservation
+  const { seatId, range, funding } = done.reservation
+  // 이용권으로 앉고 스피커만 결제했으면 둘 다 적는다.
+  const paid = [
+    funding.kind === 'pass' && '이용권 사용',
+    done.paidWon > 0 && `${funding.kind === 'pass' ? '스피커 ' : ''}모의 결제 ${formatWon(done.paidWon)}`,
+  ].filter(Boolean).join(' · ')
 
   return (
     <section aria-labelledby="done-title" className="mt-6 rounded-2xl border border-brand bg-selected p-5">
@@ -553,7 +558,7 @@ function DonePanel({
         {seatId} 자리를 예약했어요
       </h2>
       <p className="mt-2">
-        {formatRange(range)} · {done.paidWon > 0 ? `모의 결제 ${formatWon(done.paidWon)}` : '이용권 사용'}
+        {formatRange(range)} · {paid}
       </p>
       <p className="mt-1 text-muted">
         {range.startAt <= now ? '아직 입실 전이에요. 내 좌석에서 입실해 주세요.' : `${formatKstTime(range.startAt)}부터 입실할 수 있어요.`}

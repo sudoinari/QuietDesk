@@ -194,6 +194,22 @@ describe('좌석 예약', () => {
     expect(mine.find((item) => item.status === 'confirmed')?.funding.kind).toBe('pass')
   })
 
+  it('이용권으로 앉고 스피커만 결제하면 완료 안내에 둘 다 적는다', async () => {
+    const user = userEvent.setup()
+    const services = await setup('demo-sea')
+    open(services)
+    await user.click(await screen.findByRole('radio', { name: /50시간 충전권/ }))
+    await user.click(await seat('A01'))
+    await user.click(screen.getByRole('checkbox', { name: /스피커 빌리기/ }))
+    await user.click(screen.getByRole('button', { name: '예약 확인' }))
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: '모의 결제하고 예약' }))
+
+    // 2시간 스피커 요금은 1,000원이다.
+    const done = await screen.findByRole('region', { name: 'A01 자리를 예약했어요' })
+    expect(done).toHaveTextContent('이용권 사용 · 스피커 모의 결제 1,000원')
+    expect(await paymentsOf(services)).toMatchObject([{ amountWon: 1_000 }])
+  })
+
   it('화면을 다시 열어도 고른 자리와 시간이 남고, 로그인하면 예약 화면으로 돌아온다', async () => {
     const user = userEvent.setup()
     const services = await setup(null)
