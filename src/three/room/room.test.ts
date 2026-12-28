@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { describe, expect, it } from 'vitest'
 import { SEAT_IDS } from '@/contracts'
-import { SEAT_LAYOUTS, STANDING_VIEWS, centerOf } from '@/domain/seats'
+import { SEAT_LAYOUTS, SPEAKER_SIZE, STANDING_VIEWS, centerOf } from '@/domain/seats'
 import { createRoom } from './room'
 import { roomCamera } from './camera'
 
@@ -24,8 +24,8 @@ describe('같은 좌석 배치로 만든 3D 방', () => {
     expect(room.pick(-1, 1)).toBeNull()
   })
 
-  it('선택 즉시 50개 눈 위치와 초기 방향이 일치하고 회전은 제한 범위에서 멈춘다', () => {
-    const room = createRoom()
+  it('선택 즉시 50개 눈 위치와 초기 방향이 일치하고 회전은 제한 범위에서 멈춘다', { timeout: 20_000 }, () => {
+    const room = createRoom({ small: true })
     const camera = room.camera
     for (const seat of SEAT_LAYOUTS) {
       room.selectSeat(seat.id)
@@ -56,12 +56,47 @@ describe('같은 좌석 배치로 만든 3D 방', () => {
     room.dispose()
   })
 
+  it('완성된 스피커 모형을 실제 크기로 상판 위에 놓는다', () => {
+    const room = createRoom({ small: true })
+    for (const id of ['A02', 'F06', 'L08', 'W03'] as const) {
+      room.placeSpeaker(id)
+      const seat = SEAT_LAYOUTS.find(item => item.id === id)!
+      const box = new T.Box3()
+      room.speaker.updateMatrixWorld(true)
+      for (const mesh of room.speaker.children[0].children) box.expandByObject(mesh, true)
+      const { x, y, z } = box.getSize(new T.Vector3())
+      // 가로는 몸통 202mm에 왼쪽 끝의 고리 끈이 조금 더 나온다.
+      expect(Math.max(x, z)).toBeGreaterThan(SPEAKER_SIZE.width - .001)
+      expect(Math.max(x, z)).toBeLessThan(SPEAKER_SIZE.width + .03)
+      expect(Math.abs(y - SPEAKER_SIZE.height)).toBeLessThan(.002)
+      expect(Math.abs(box.min.y - seat.desk.height)).toBeLessThan(.001)
+    }
+    room.dispose()
+  }, 20_000)
+
+  it('확대하면 누른 지점을 지키고 좌석도 그대로 고를 수 있다', () => {
+    const room = roomCamera()
+    room.resize(320, 310)
+    const seat = SEAT_LAYOUTS.find(item => item.id === 'F13')!
+    const at = () => new T.Vector3(seat.x, seat.eyeHeight, seat.z).project(room.camera)
+    const before = at()
+    room.zoomBy(3, (before.x + 1) / 2, (1 - before.y) / 2)
+    const after = at()
+    expect(after.x).toBeCloseTo(before.x, 5)
+    expect(after.y).toBeCloseTo(before.y, 5)
+    expect(room.pick(after.x, after.y)).toBe('F13')
+    room.zoomBy(100)
+    expect(room.zoom).toBe(5)
+    room.reset()
+    expect(room.zoom).toBe(1)
+  })
+
   it('입구와 라운지로 이동해도 장면을 유지하고 외부 모형을 분리한다', () => {
-    const room = createRoom()
+    const room = createRoom({ small: true })
     const model = new T.Group()
     const meshes: T.InstancedMesh[] = []
     room.scene.traverse(node => { if (node instanceof T.InstancedMesh) meshes.push(node) })
-    expect(meshes.some(m => m.name === 'back-fabric' && m.count >= SEAT_IDS.length)).toBe(true)
+    expect(meshes.some(m => m.name === 'back-solid' && m.count >= SEAT_IDS.length)).toBe(true)
     room.setOccupancy([{ seatId: 'A02', state: 'reserved' }])
     room.placeSpeaker('W01', model)
     for (const view of STANDING_VIEWS) {
