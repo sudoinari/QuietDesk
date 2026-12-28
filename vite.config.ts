@@ -3,6 +3,12 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 
+// 실제 브라우저를 띄우는 검사다. 소프트웨어 WebGL이 무거워 다른 검사와 함께 돌리면 시간 초과가 난다.
+const browserTests = [
+  'src/three/room/viewer.test.ts',
+  'src/three/speaker/{lifecycle,viewer,visual}.test.ts',
+]
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
@@ -22,6 +28,18 @@ export default defineConfig({
           name: 'node',
           environment: 'node',
           include: ['src/**/*.test.ts', 'supabase/**/*.test.ts', 'native/**/*.test.ts'],
+          exclude: browserTests,
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'browser',
+          environment: 'node',
+          include: browserTests,
+          // 나머지 검사가 끝난 뒤 한 파일씩 돌린다.
+          sequence: { groupOrder: 1 },
+          poolOptions: { forks: { singleFork: true } },
         },
       },
       {
@@ -31,6 +49,8 @@ export default defineConfig({
           environment: 'jsdom',
           include: ['src/**/*.test.tsx'],
           setupFiles: ['./src/test/setup.ts'],
+          // 여러 화면을 거치는 검사는 컴퓨터가 바쁘면 기본 5초를 넘긴다.
+          testTimeout: 20_000,
         },
       },
     ],

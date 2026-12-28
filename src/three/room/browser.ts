@@ -139,7 +139,8 @@ export async function settle(tab: Page) {
     for (let calm = 0, seen = -1; calm < 6;) {
       calm = seen === window.drawn.length ? calm + 1 : 0
       seen = window.drawn.length
-      await new Promise(done => setTimeout(done, 20))
+      // 화면 갱신을 한 번 거쳐야 크기 변화 알림이 전달된다. 시간만 기다리면 바쁠 때 놓친다.
+      await new Promise(done => requestAnimationFrame(() => setTimeout(done, 20)))
     }
   })
 }
