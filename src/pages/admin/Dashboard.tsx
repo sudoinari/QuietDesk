@@ -175,8 +175,8 @@ export function Dashboard({ summary, zones, measurements, rentedLockers, error, 
         <p className="mt-4">
           자료 출처{' '}
           <strong>
-            {DATA_SOURCE_LABEL[summary.source]}
-            {summary.source === 'synthetic' && ' 값'}
+            {/* 좌석 집계는 마이크로 잰 값이 아니라서 서버에서는 '실측'이라고 쓰지 않는다. */}
+            {summary.source === 'synthetic' ? `${DATA_SOURCE_LABEL.synthetic} 값` : '이용 기록 집계'}
           </strong>{' '}
           · {formatKstTime(summary.at)} 기준
           {mode === 'demo' && <span className="block text-muted">데모의 합성 계정으로 만든 값이며 실제 이용 기록이 아니에요.</span>}

@@ -325,14 +325,15 @@ export function mountSpeaker(host: HTMLElement, options: SpeakerOptions = {}) {
     stage.append(canvas)
     if (options.controls ?? true) {
       const bar = document.createElement('div')
-      Object.assign(bar.style, { display: 'flex', gap: '4px' })
+      // 320px 화면에서도 버튼 다섯 개가 한 줄에 들어가게 간격을 좁힌다. 글자가 더 크면 줄을 바꾼다.
+      Object.assign(bar.style, { display: 'flex', flexWrap: 'wrap', gap: '2px' })
       const button = (label: string, content: string, action: () => void) => {
         const b = document.createElement('button')
         b.type = 'button'
         b.setAttribute('aria-label', label)
         b.innerHTML = content
         Object.assign(b.style, {
-          minWidth: '44px', height: '44px', padding: '0 10px', display: 'grid', placeItems: 'center', cursor: 'pointer',
+          minWidth: '44px', height: '44px', padding: '0 6px', display: 'grid', placeItems: 'center', cursor: 'pointer',
           border: '1px solid #66727c', borderRadius: '22px', background: '#1b2025', color: '#edf2f5',
           font: '600 14px/1 system-ui, sans-serif',
         })

@@ -1,9 +1,9 @@
 // 좌석 예약 한 화면: 자리, 시간, 요금, 스피커를 고르고 마지막 확인 뒤에 확정한다.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useLocation } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { useCurrentUse } from '@/app/currentUse'
 import { PATHS } from '@/app/routes'
-import { useAuthState, useServices } from '@/app/services'
+import { useAuthState, useConnection, useServices } from '@/app/services'
 import {
   MS_PER_MINUTE,
   MAX_USE_MINUTES,
@@ -23,13 +23,13 @@ import {
   type SeatId,
   type TimeRange,
 } from '@/contracts'
-import { availableMinutes, checkPassUse, deductionMinutes, pricingPolicy } from '@/domain/pricing'
+import { availableMinutes, checkPassUse, deductionMinutes, heldMinutes, pricingPolicy } from '@/domain/pricing'
 import { formatKstDate, formatKstTime, formatMinutes, formatWon } from '@/lib/format'
 import { KioskLock } from '@/pages/auth/kiosk'
 import { useLiveQuery, useNow } from '@/pages/my-seat/hooks'
 import { formatRange, zoneLabel } from '@/pages/my-seat/text'
 import { Button, ButtonLink } from '@/ui'
-import { floorToMinute, heldMinutes, parseHours, seatStates, startLabel, startSlots } from './availability'
+import { floorToMinute, parseHours, readSuggestion, seatStates, startChoices, startLabel } from './availability'
 import { Dialog, HoursField, MockBadge, PaymentChoice, Row } from './checkout'
 import { loadDraft, saveDraft, type BookingDraft } from './draft'
 import { SeatPicker } from './SeatPicker'
@@ -58,8 +58,10 @@ export function Booking() {
 
   // 보관함에서 오면 고정석과 실제로 쓸 수 있는 시간부터 제안한다.
   const fromWallet = location.state as { passId?: string; seatId?: string; minutes?: number } | null
+  const [params, setParams] = useSearchParams()
   const [draft, setDraft] = useState<BookingDraft>(() => {
-    const saved = loadDraft()
+    // 추천에서 고른 자리와 시간이 있으면 저장해 둔 것보다 먼저 쓴다.
+    const saved = { ...loadDraft(), ...readSuggestion(params, clock.now()) }
     if (!member || !fromWallet?.passId) return saved
     const { seatId, minutes } = fromWallet
     return {
@@ -79,6 +81,10 @@ export function Booking() {
   const revision = useRef(0)
 
   useEffect(() => saveDraft(draft), [draft])
+  // 한 번 읽은 추천은 주소에서 지운다. 남겨 두면 다시 고른 자리를 새로고침이나 로그인 뒤에 덮어쓴다.
+  useEffect(() => {
+    if (params.has('seatId') || params.has('startAt')) setParams({}, { replace: true, state: location.state })
+  }, [location.state, params, setParams])
   const change = (patch: Partial<BookingDraft>) => {
     revision.current += 1
     setProblem(null)
@@ -90,7 +96,7 @@ export function Booking() {
   // ---- 시간 ----
   const minutes = parseHours(draft.hours)
   // 골라 둔 시각이 지나갔으면 '지금 바로'로 본다.
-  const slots = startSlots(now)
+  const slots = startChoices(now, draft.startAt)
   const chosenStart = draft.startAt !== null && slots.includes(draft.startAt) ? draft.startAt : null
   const startAt = chosenStart ?? floorToMinute(now)
   const range: TimeRange = { startAt, endAt: startAt + (minutes ?? 60) * MS_PER_MINUTE }
@@ -152,9 +158,12 @@ export function Booking() {
   const speakerWon = draft.withSpeaker && speakerPrice?.ok ? speakerPrice.value : 0
   const totalWon = seatWon + speakerWon
 
+  const offline = useConnection() === 'offline'
   const blockedReason = !seat
     ? '자리를 골라 주세요.'
-    : minutes === null
+    : offline
+      ? '연결된 뒤 예약할 수 있어요.'
+      : minutes === null
       ? '이용 시간을 확인해 주세요.'
       : !states || (passId !== null && !pass)
         ? (fundingProblem ?? '빈자리를 확인하고 있어요.')

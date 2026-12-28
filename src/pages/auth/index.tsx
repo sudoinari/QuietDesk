@@ -2,18 +2,13 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useCurrentUse } from '@/app/currentUse'
+import { safeNext } from '@/app/next'
 import { PATHS } from '@/app/routes'
 import { useAuthState, useServices } from '@/app/services'
 import type { AppError, Member } from '@/contracts'
 import { Button, ButtonLink, ChoiceButton, Input } from '@/ui'
 import { clearDraft } from '@/pages/booking/draft'
 import { DONE_SECONDS, IDLE_SECONDS, KioskLock, LockingScreen, readKiosk, writeKiosk } from './kiosk'
-
-/** 로그인 뒤 돌아갈 주소. 앱 안의 정해진 화면만 허용해 다른 사이트로 보내지 않는다. */
-function safeNext(value: string | null): string | null {
-  const allowed: readonly string[] = Object.values(PATHS)
-  return value && value !== PATHS.auth && allowed.includes(value) ? value : null
-}
 
 /** 로그인한 상태. 로그아웃과 퇴실이 다른 동작임을 알려 준다. */
 function SignedIn({ member, kiosk }: { member: Member; kiosk: boolean }) {
@@ -46,6 +41,14 @@ function SignedIn({ member, kiosk }: { member: Member; kiosk: boolean }) {
         <ButtonLink variant="secondary" to={PATHS.passes}>
           이용권 보기
         </ButtonLink>
+        <ButtonLink variant="secondary" to={PATHS.extras}>
+          출입증과 사물함
+        </ButtonLink>
+        {member.role === 'admin' && (
+          <ButtonLink variant="secondary" to={PATHS.admin}>
+            관리 화면
+          </ButtonLink>
+        )}
         <Button variant="secondary" onClick={() => void signOut()}>
           로그아웃
         </Button>

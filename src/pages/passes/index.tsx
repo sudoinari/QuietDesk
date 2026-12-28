@@ -17,10 +17,10 @@ import {
   type SeatId,
   type UtcMs,
 } from '@/contracts'
-import { availableMinutes, pricingPolicy } from '@/domain/pricing'
+import { availableMinutes, heldMinutes, pricingPolicy } from '@/domain/pricing'
 import { formatKstDate, formatKstTime, formatMinutes, formatWon } from '@/lib/format'
 import { KioskLock } from '@/pages/auth/kiosk'
-import { heldMinutes, parseHours } from '@/pages/booking/availability'
+import { parseHours } from '@/pages/booking/availability'
 import { Dialog, HoursField, MockBadge, PaymentChoice, Row } from '@/pages/booking/checkout'
 import { uncertain, useApproval } from '@/pages/booking/useApproval'
 import { useLiveQuery, useNow } from '@/pages/my-seat/hooks'

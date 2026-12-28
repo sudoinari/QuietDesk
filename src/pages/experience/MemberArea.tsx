@@ -1,5 +1,6 @@
 // 주소에 적힌 값은 쓰지 않고, 로그인과 현재 이용 상태로 회원 기능을 연다.
 import { useCurrentUse, usePermission } from '@/app/currentUse'
+import { useAuthLink, withNext } from '@/app/next'
 import { PATHS } from '@/app/routes'
 import { useAuthState } from '@/app/services'
 import { MicPanel, type UseMicMeterOptions } from '@/audio/mic'
@@ -8,8 +9,12 @@ import { Button, ButtonLink } from '@/ui'
 
 type Props = FocusSoundOptions & UseMicMeterOptions
 
+/** 내 좌석의 스피커 추가 창을 바로 열고, 모의 결제가 끝나면 이 화면으로 돌아온다. */
+const ADD_SPEAKER = withNext(`${PATHS.mySeat}?panel=speaker`, PATHS.experience)
+
 export function MemberArea({ environment, ...sound }: Props) {
   const auth = useAuthState()
+  const authLink = useAuthLink()
   const { status, refresh } = useCurrentUse()
   const mic = usePermission('mic-analysis')
   const continuous = usePermission('continuous-sound')
@@ -37,7 +42,7 @@ export function MemberArea({ environment, ...sound }: Props) {
           {mic.reason === 'signed-out' && (
             <>
               <p className="w-full">로그인하고 입실한 뒤 스피커를 신청해 주세요.</p>
-              <ButtonLink to={PATHS.auth}>계정 열기</ButtonLink>
+              <ButtonLink to={authLink}>계정 열기</ButtonLink>
               <ButtonLink variant="secondary" to={PATHS.booking}>좌석 예약하기</ButtonLink>
             </>
           )}
@@ -57,7 +62,7 @@ export function MemberArea({ environment, ...sound }: Props) {
           {mic.reason === 'no-speaker' && (
             <>
               <p className="w-full">현재 좌석에 대여 중인 스피커가 없어요.</p>
-              <ButtonLink to={PATHS.mySeat}>스피커 추가 신청</ButtonLink>
+              <ButtonLink to={ADD_SPEAKER}>스피커 추가 신청</ButtonLink>
             </>
           )}
         </div>

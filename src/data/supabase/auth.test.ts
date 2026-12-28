@@ -26,9 +26,11 @@ function setup(change: Partial<AuthGateway> = {}) {
   }
   const loadMember = vi.fn(async (): Promise<Result<Member | null>> => ok(session ? member(session) : null))
   const onMemberChange = vi.fn()
-  const auth = createAuth({ gateway, loadMember, onMemberChange })
+  const announceSignOut = vi.fn(async (): Promise<unknown> => ok(null))
+  const auth = createAuth({ gateway, loadMember, onMemberChange, announceSignOut })
   return {
     auth,
+    announceSignOut,
     gateway,
     loadMember,
     onMemberChange,
@@ -136,6 +138,34 @@ describe('서버 로그인', () => {
     expect(gateway.signUp).not.toHaveBeenCalled()
     expect(await auth.signIn({ kind: 'demo', accountId: 'demo-sky' })).toMatchObject({ error: { code: 'invalid-input' } })
     expect(auth.demoAccounts).toEqual([])
+  })
+
+  it('로그아웃하기 전에 다른 기기에 먼저 알린다', async () => {
+    const { auth, gateway, announceSignOut } = setup()
+    await auth.signIn(password)
+    expect((await auth.signOut()).ok).toBe(true)
+    expect(announceSignOut).toHaveBeenCalledTimes(1)
+    expect(announceSignOut.mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(gateway.signOut).mock.invocationCallOrder[0])
+  })
+
+  it('알리지 못하거나 응답이 없어도 이 기기는 로그아웃한다', async () => {
+    const broken = setup()
+    await broken.auth.signIn(password)
+    broken.announceSignOut.mockRejectedValue(new Error('연결 끊김'))
+    expect((await broken.auth.signOut()).ok).toBe(true)
+    expect(broken.auth.getState()).toEqual({ status: 'signed-out' })
+
+    const silent = setup()
+    await silent.auth.signIn(password)
+    silent.announceSignOut.mockReturnValue(new Promise(() => {}))
+    vi.useFakeTimers()
+    try {
+      const leaving = silent.auth.signOut()
+      await vi.advanceTimersByTimeAsync(2_000)
+      expect((await leaving).ok).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('로그아웃에 실패하면 로그아웃된 것처럼 보이지 않는다', async () => {

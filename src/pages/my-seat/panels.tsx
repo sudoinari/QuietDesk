@@ -2,25 +2,23 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useServices } from '@/app/services'
 import {
   MS_PER_MINUTE,
-  SEATS,
-  SEAT_ZONE_LABEL,
   USE_STEP_MINUTES,
   ok,
   type CurrentUse,
   type ExtensionQuote,
   type MockPaymentOutcome,
   type Pass,
-  type SeatId,
-  type SeatZone,
   type UtcMs,
 } from '@/contracts'
 import { measureUsage } from '@/domain/session'
 import { formatKstDate, formatKstTime, formatMinutes, formatWon } from '@/lib/format'
-import { Button, ChoiceButton } from '@/ui'
+import { PaymentChoice, Row } from '@/pages/booking/checkout'
+import { uncertain } from '@/pages/booking/useApproval'
+import { Button } from '@/ui'
 import { useLiveQuery, type Command } from './hooks'
 import { LIMIT_LABEL, balanceAfter, formatRange } from './text'
 
-// 연장, 이동, 퇴실, 스피커 추가. 확정하기 전에 무엇이 바뀌는지 먼저 보여 준다.
+// 연장, 퇴실, 스피커 추가. 확정하기 전에 무엇이 바뀌는지 먼저 보여 준다.
 
 export interface PanelProps {
   readonly current: CurrentUse
@@ -48,46 +46,11 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-export function Row({ term, children }: { term: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
-      <dt className="text-muted">{term}</dt>
-      <dd className="ml-auto text-right font-semibold">{children}</dd>
-    </div>
-  )
-}
-
 const PREVIEW_LIST = 'mt-4 divide-y divide-line border-y border-line'
 const BUTTON_ROW = 'mt-5 flex flex-wrap gap-3'
 
-/** 모의 결제 결과를 고른다. 실패를 고르면 저장소는 아무것도 바꾸지 않는다. */
-function PaymentChoice({ value, onChange }: { value: MockPaymentOutcome; onChange: (next: MockPaymentOutcome) => void }) {
-  const name = useId()
-  const choices = [
-    ['approve', '승인'],
-    ['fail', '실패'],
-  ] as const
-  return (
-    <fieldset className="mt-5">
-      <legend className="font-semibold">모의 결제 결과</legend>
-      <div className="flex gap-6">
-        {choices.map(([outcome, label]) => (
-          <label key={outcome} className="flex min-h-11 items-center gap-2">
-            <input
-              type="radio"
-              name={name}
-              checked={value === outcome}
-              onChange={() => onChange(outcome)}
-              className="size-5 accent-brand"
-            />
-            {label}
-          </label>
-        ))}
-      </div>
-      <p className="text-sm text-muted">실제 돈은 나가지 않아요. 요금은 예시 값이에요.</p>
-    </fieldset>
-  )
-}
+/** 응답을 못 받아 다시 보내야 할 때는 결제 결과를 바꾸지 못하게 한다. */
+const locked = (command: Command) => command.busy || uncertain(command.error)
 
 export function ExtendPanel({ current, pass, command, now, onDone, onClose }: PanelProps) {
   const { sessions } = useServices()
@@ -201,94 +164,11 @@ export function ExtendPanel({ current, pass, command, now, onDone, onClose }: Pa
           </Row>
         </dl>
       )}
-      {price && price.totalWon > 0 && <PaymentChoice value={payment} onChange={setPayment} />}
+      {price && price.totalWon > 0 && <PaymentChoice disabled={locked(command)} value={payment} onChange={setPayment} />}
       <div className={BUTTON_ROW}>
         {price && (
           <Button disabled={command.busy} onClick={() => void confirm()}>
             {price.totalWon > 0 ? '모의 결제하고 연장' : '연장하기'}
-          </Button>
-        )}
-        <Button variant="secondary" onClick={onClose}>
-          닫기
-        </Button>
-      </div>
-    </Panel>
-  )
-}
-
-const ZONES = Object.keys(SEAT_ZONE_LABEL) as SeatZone[]
-
-export function MovePanel({ current, pass, command, now, onDone, onClose }: PanelProps) {
-  const { sessions, reservations, passes, clock } = useServices()
-  const { session } = current
-  const [chosen, setChosen] = useState<SeatId | null>(null)
-  const fixedOnly = pass?.kind === 'fixed-seat'
-
-  // 지금부터 이용이 끝날 때까지 비어 있는 자리만 고를 수 있다.
-  const occupancy = useLiveQuery(`free:${session.seatId}:${session.endsAt}`, () =>
-    reservations.listOccupancy({ startAt: clock.now(), endAt: session.endsAt }),
-  )
-  // 내 고정석은 다른 사람에게만 막힌 자리다.
-  const myPasses = useLiveQuery(`passes:${session.memberId}`, () => passes.listMine())
-  const myFixed = new Set(
-    myPasses.data?.filter((item) => item.kind === 'fixed-seat' && item.expiresAt > now).map((item) => item.seatId),
-  )
-  const free = occupancy.data
-    ? SEATS.filter(
-        (seat) =>
-          seat.id !== session.seatId &&
-          !occupancy.data?.some((item) => item.seatId === seat.id && !(item.state === 'fixed' && myFixed.has(seat.id))),
-      )
-    : []
-  const selected = free.some((seat) => seat.id === chosen) ? chosen : null
-
-  async function confirm() {
-    if (!selected) return
-    const result = await command.run(`move:${session.moves.length}:${selected}`, (requestId) =>
-      sessions.move({ requestId, toSeatId: selected }),
-    )
-    if (result?.ok) onDone(`${selected} 자리로 옮겼어요.`)
-    else if (result) occupancy.reload()
-  }
-
-  return (
-    <Panel title="좌석 이동">
-      {fixedOnly ? (
-        <p className="mt-3">고정석권은 지정한 자리에서만 쓸 수 있어요.</p>
-      ) : (
-        <>
-          <p className="mt-2 text-muted">추가 결제는 없고 종료 시각, 이용권, 스피커는 그대로예요.</p>
-          {occupancy.error && <p role="alert" className="mt-3 text-danger">{occupancy.error.message}</p>}
-          {!occupancy.data && !occupancy.error && <p className="mt-3 text-muted">빈자리를 확인하고 있어요.</p>}
-          {occupancy.data &&
-            ZONES.map((zone) => {
-              const inZone = free.filter((seat) => seat.zone === zone)
-              return (
-                <fieldset key={zone} className="mt-4 min-w-0">
-                  <legend className="mb-2 font-semibold">
-                    {SEAT_ZONE_LABEL[zone]} <span className="font-normal text-muted">빈자리 {inZone.length}석</span>
-                  </legend>
-                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 xl:grid-cols-5">
-                    {inZone.map((seat) => (
-                      <ChoiceButton
-                        key={seat.id}
-                        selected={seat.id === selected}
-                        onClick={() => setChosen(seat.id)}
-                        className="px-1"
-                      >
-                        {seat.id}
-                      </ChoiceButton>
-                    ))}
-                  </div>
-                </fieldset>
-              )
-            })}
-        </>
-      )}
-      <div className={BUTTON_ROW}>
-        {!fixedOnly && (
-          <Button disabled={!selected || command.busy} onClick={() => void confirm()}>
-            {selected ? `${selected} 자리로 옮기기` : '옮길 자리를 고르세요'}
           </Button>
         )}
         <Button variant="secondary" onClick={onClose}>
@@ -378,7 +258,7 @@ export function SpeakerPanel({ current, command, now, onDone, onClose }: PanelPr
             <Row term="추가 요금">{formatWon(price.totalWon)}</Row>
             <Row term="스피커 종료">{formatKstTime(session.endsAt)}</Row>
           </dl>
-          <PaymentChoice value={payment} onChange={setPayment} />
+          <PaymentChoice disabled={locked(command)} value={payment} onChange={setPayment} />
         </>
       )}
       <div className={BUTTON_ROW}>

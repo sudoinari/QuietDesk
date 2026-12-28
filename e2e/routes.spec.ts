@@ -7,7 +7,8 @@ for (const path of Object.values(PATHS)) {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await page.reload()
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    await expect(page.getByRole('status')).toContainText('데모 모드')
+    // 체험 화면에는 계산 결과를 알리는 상태 문구가 더 있어서 데모 안내만 골라 본다.
+    await expect(page.getByRole('status').filter({ hasText: '데모 모드' })).toBeVisible()
   })
 }
 

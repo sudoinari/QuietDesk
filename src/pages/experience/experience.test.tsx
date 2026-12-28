@@ -205,7 +205,10 @@ describe('회원 영역의 권한', () => {
   it('스피커 미대여: 추가 신청 버튼을 보이고 미리듣기만 된다', async () => {
     const { services } = await checkedInMember(false)
     renderPage(services)
-    expect(await screen.findByRole('link', { name: '스피커 추가 신청' })).toHaveAttribute('href', '/my-seat')
+    expect(await screen.findByRole('link', { name: '스피커 추가 신청' })).toHaveAttribute(
+      'href',
+      '/my-seat?panel=speaker&next=/experience',
+    )
     expect(screen.queryByRole('button', { name: '마이크 연결' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '재생' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: '10초 미리듣기' })).toBeInTheDocument()

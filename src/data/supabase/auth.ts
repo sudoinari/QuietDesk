@@ -20,6 +20,8 @@ export interface AuthOptions {
   readonly loadMember: () => Promise<Result<Member | null>>
   /** 처음 상태가 정해질 때와 회원이 바뀔 때 부른다. */
   readonly onMemberChange: (memberId: MemberId | null) => void
+  /** 로그아웃하기 직전에 내 다른 기기의 마이크와 소리를 멈추라고 서버에 알린다. */
+  readonly announceSignOut: () => Promise<unknown>
 }
 
 export interface ServerAuth extends AuthRepository {
@@ -28,8 +30,10 @@ export interface ServerAuth extends AuthRepository {
 }
 
 const NICKNAME_MAX = 12
+/** 연결이 느려도 로그아웃이 이보다 늦어지지 않는다. */
+const ANNOUNCE_LIMIT_MS = 2_000
 
-export function createAuth({ gateway, loadMember, onMemberChange }: AuthOptions): ServerAuth {
+export function createAuth({ gateway, loadMember, onMemberChange, announceSignOut }: AuthOptions): ServerAuth {
   let state: AuthState = { status: 'loading' }
   /** 인증 서버가 알려 준 지금 계정 */
   let userId: MemberId | null = null
@@ -117,6 +121,11 @@ export function createAuth({ gateway, loadMember, onMemberChange }: AuthOptions)
       return enterOrUndo(signedUp.value)
     },
     async signOut() {
+      // 로그아웃한 뒤에는 서버가 누구인지 몰라 알릴 수 없다. 알리지 못해도 이 기기의 로그아웃은 막지 않는다.
+      await Promise.race([
+        announceSignOut().catch(() => null),
+        new Promise((resolve) => setTimeout(resolve, ANNOUNCE_LIMIT_MS)),
+      ])
       const result = await gateway.signOut()
       if (result.ok) leave()
       return result

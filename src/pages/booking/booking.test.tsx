@@ -1,13 +1,13 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from '@/app/App'
 import { CurrentUseProvider } from '@/app/currentUse'
 import { ServicesProvider } from '@/app/services'
-import { createManualClock, fail, type AppServices, type Result } from '@/contracts'
+import { createManualClock, fail, type AppServices, type ConnectionState, type Result } from '@/contracts'
 import { createDemoServices } from '@/data/createServices'
-import { parseHours, stepHours } from './availability'
+import { parseHours, readSuggestion, stepHours } from './availability'
 
 const START = Date.UTC(2026, 11, 28, 1, 0) // 한국 시간 오전 10시
 
@@ -243,6 +243,72 @@ it('좌석 이동: 지금 자리를 표시하고, 확정해야 옮기며 추가 
   expect(await screen.findByRole('heading', { name: 'A03 자리로 옮겼어요' })).toBeInTheDocument()
   expect(valueOf(await services.sessions.getCurrent())?.session.seatId).toBe('A03')
   expect(await paymentsOf(services)).toHaveLength(1)
+})
+
+it('소음 지도에서 고른 자리와 시간으로 열고, 다시 고른 자리를 덮어쓰지 않는다', async () => {
+  const user = userEvent.setup()
+  const services = await setup()
+  const startAt = START + 10 * 60_000
+  const first = open(services, `/booking?seatId=A03&startAt=${startAt}&endAt=${startAt + 180 * 60_000}`)
+  expect(await seat('A03', '선택')).toHaveAttribute('aria-pressed', 'true')
+  expect(summary()).toHaveTextContent('10:10–13:10 · 3시간')
+  await user.click(await seat('A04'))
+  first.unmount()
+  open(services)
+  expect(await seat('A04', '선택')).toHaveAttribute('aria-pressed', 'true')
+  expect(summary()).toHaveTextContent('10:10–13:10 · 3시간')
+})
+
+it('주소의 추천은 앱이 고를 수 있는 값만 받는다', () => {
+  const read = (query: string) => readSuggestion(new URLSearchParams(query), START)
+  expect(read(`seatId=A03&startAt=${START - 60_000}&endAt=${START - 60_000 + 60 * 60_000}`)).toEqual({ seatId: 'A03', startAt: null, hours: '1' })
+  expect(read(`seatId=Z99&startAt=${START}&endAt=${START + 1}`)).toEqual({})
+  expect(read('startAt=abc&endAt=')).toEqual({})
+  expect(read('seatId=F01')).toEqual({ seatId: 'F01' })
+})
+
+it('연결이 끊기면 알리고 예약을 보내지 않으며, 이어진 뒤에는 확정된다', async () => {
+  const user = userEvent.setup()
+  const demo = await setup()
+  let connection: ConnectionState = 'online'
+  const listeners = new Set<() => void>()
+  const confirm = vi.spyOn(demo.reservations, 'confirm')
+  const services: AppServices = {
+    ...demo,
+    mode: 'server',
+    sync: {
+      ...demo.sync,
+      getConnection: () => connection,
+      subscribeConnection: (listener) => {
+        listeners.add(listener)
+        return () => listeners.delete(listener)
+      },
+    },
+  }
+  const setConnection = (next: ConnectionState) =>
+    act(() => {
+      connection = next
+      listeners.forEach((listener) => listener())
+    })
+  open(services)
+  const dialog = await openReview(user)
+  setConnection('offline')
+  expect(screen.getByText('서버 모드 · 연결이 끊겨 예약을 확정할 수 없어요')).toBeInTheDocument()
+
+  const button = within(dialog).getByRole('button', { name: '모의 결제하고 예약' })
+  // 여러 번 눌러도 끊겨 있는 동안은 보내지 않는다.
+  for (let count = 0; count < 2; count += 1) {
+    await user.click(button)
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('연결이 끊겨 보내지 않았어요')
+  }
+  expect(confirm).not.toHaveBeenCalled()
+  expect(screen.queryByRole('heading', { name: /예약했어요/ })).not.toBeInTheDocument()
+  expect(await reservationsOf(services)).toHaveLength(0)
+
+  await setConnection('online')
+  await user.click(button)
+  expect(await screen.findByRole('heading', { name: 'A01 자리를 예약했어요' })).toBeInTheDocument()
+  expect(await reservationsOf(services)).toHaveLength(1)
 })
 
 it('시간 입력은 1~12시간, 30분 단위만 받는다', () => {

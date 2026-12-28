@@ -4,12 +4,9 @@ import {
   MIN_USE_MINUTES,
   MS_PER_DAY,
   MS_PER_MINUTE,
-  SEAT_HOLDING_STATUSES,
   USE_STEP_MINUTES,
-  rangeMinutes,
+  isSeatId,
   type Minutes,
-  type PassId,
-  type Reservation,
   type SeatId,
   type SeatOccupancy,
   type SeatOccupancyState,
@@ -28,6 +25,33 @@ export function floorToMinute(at: UtcMs): UtcMs {
 export function startSlots(now: UtcMs, count = 96): UtcMs[] {
   const first = (Math.floor(now / SLOT_MS) + 1) * SLOT_MS
   return Array.from({ length: count }, (_, index) => first + index * SLOT_MS)
+}
+
+/**
+ * 소음 지도의 추천이나 홈의 3D에서 보낸 자리와 시간(?seatId=&startAt=&endAt=).
+ * 주소는 누구나 고칠 수 있으므로 앱이 고를 수 있는 값만 받는다. 빠지거나 틀린 값은 결과에 넣지 않는다.
+ */
+export function readSuggestion(params: URLSearchParams, now: UtcMs): { seatId?: SeatId; startAt?: UtcMs | null; hours?: string } {
+  const seatId = params.get('seatId')
+  const startAt = Number(params.get('startAt') ?? NaN)
+  const endAt = Number(params.get('endAt') ?? NaN)
+  const hours = String((endAt - startAt) / (60 * MS_PER_MINUTE))
+  return {
+    ...(seatId !== null && isSeatId(seatId) && { seatId }),
+    // 이미 지난 시작 시각은 '지금 바로'로 본다.
+    ...(Number.isFinite(startAt) && parseHours(hours) !== null && {
+      startAt: startAt > now ? floorToMinute(startAt) : null,
+      hours,
+    }),
+  }
+}
+
+/** 고를 수 있는 시작 시각. 추천에서 온 14:10 같은 시각도 48시간 안이면 목록에 끼워 넣는다. */
+export function startChoices(now: UtcMs, chosen: UtcMs | null): UtcMs[] {
+  const slots = startSlots(now)
+  const last = slots[slots.length - 1]
+  if (chosen === null || chosen <= now || chosen > last || slots.includes(chosen)) return slots
+  return [...slots, chosen].sort((a, b) => a - b)
 }
 
 /** 예: 오늘 14:30, 내일 09:00 */
@@ -74,14 +98,4 @@ export function seatStates(
     if (!known || PRIORITY.indexOf(row.state) < PRIORITY.indexOf(known)) states.set(row.seatId, row.state)
   }
   return states
-}
-
-/** 아직 끝나지 않은 내 예약이 이 이용권에서 잡아 둔 시간. */
-export function heldMinutes(reservations: readonly Reservation[], passId: PassId): Minutes {
-  return reservations
-    .filter(
-      (item) =>
-        SEAT_HOLDING_STATUSES.includes(item.status) && item.funding.kind === 'pass' && item.funding.passId === passId,
-    )
-    .reduce((sum, item) => sum + rangeMinutes(item.range), 0)
 }

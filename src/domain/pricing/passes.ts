@@ -1,6 +1,7 @@
 import {
   MS_PER_DAY,
   MS_PER_MINUTE,
+  SEAT_HOLDING_STATUSES,
   fail,
   isSeatId,
   ok,
@@ -12,6 +13,7 @@ import {
   type PassProduct,
   type PassPurchaseItem,
   type RequestId,
+  type Reservation,
   type ReservationId,
   type Result,
   type SeatId,
@@ -71,6 +73,23 @@ export function purchasePass({ passId, memberId, item, now }: PurchaseInput): Re
 /** 만료 시각이 되는 순간부터 만료다(끝 제외). */
 export function isExpired(pass: Pass, at: UtcMs): boolean {
   return at >= pass.expiresAt
+}
+
+/** 아직 끝나지 않은 예약이 이 이용권에서 잡아 둔 시간. exceptId의 예약은 세지 않는다. */
+export function heldMinutes(
+  reservations: readonly Reservation[],
+  passId: PassId,
+  exceptId: ReservationId | null = null,
+): Minutes {
+  return reservations
+    .filter(
+      (item) =>
+        SEAT_HOLDING_STATUSES.includes(item.status) &&
+        item.funding.kind === 'pass' &&
+        item.funding.passId === passId &&
+        item.id !== exceptId,
+    )
+    .reduce((sum, item) => sum + rangeMinutes(item.range), 0)
 }
 
 /**

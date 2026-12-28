@@ -1,14 +1,18 @@
 import { useRef, useState, type MouseEvent } from 'react'
+import { useNavigate, useSearchParams } from 'react-router'
+import { safeNext } from '@/app/next'
+import { PATHS } from '@/app/routes'
 import { useServices } from '@/app/services'
 import type { CurrentUse } from '@/contracts'
 import { measureUsage, outingStatus } from '@/domain/session'
 import { formatKstDate, formatKstTime, formatMinutes, formatWon } from '@/lib/format'
-import { Button } from '@/ui'
+import { Row } from '@/pages/booking/checkout'
+import { Button, ButtonLink } from '@/ui'
 import { useLiveQuery, useNow, type Command } from './hooks'
-import { CheckOutPanel, ExtendPanel, MovePanel, Row, SpeakerPanel } from './panels'
+import { CheckOutPanel, ExtendPanel, SpeakerPanel } from './panels'
 import { formatCountdown, formatRange, zoneLabel } from './text'
 
-type PanelName = 'extend' | 'move' | 'checkout' | 'speaker'
+type PanelName = 'extend' | 'checkout' | 'speaker'
 
 interface CurrentSeatProps {
   readonly current: CurrentUse
@@ -24,7 +28,11 @@ export function CurrentSeat({ current, command, onStart, onDone }: CurrentSeatPr
   const now = useNow()
   const { session, reservation, speaker } = current
   const { funding } = reservation
-  const [panel, setPanel] = useState<PanelName | null>(null)
+  // 체험 화면에서 스피커를 빌리러 왔으면 그 창을 바로 열고, 모의 결제가 끝나면 체험 화면으로 돌려보낸다.
+  const [params] = useSearchParams()
+  const navigate = useNavigate()
+  const returnTo = safeNext(params.get('next'))
+  const [panel, setPanel] = useState<PanelName | null>(params.get('panel') === 'speaker' ? 'speaker' : null)
   const opener = useRef<HTMLButtonElement | null>(null)
 
   const myPasses = useLiveQuery(`passes:${session.memberId}`, () => passes.listMine())
@@ -118,14 +126,10 @@ export function CurrentSeat({ current, command, onStart, onDone }: CurrentSeatPr
               >
                 시간 연장
               </Button>
-              <Button
-                variant="secondary"
-                aria-expanded={shown === 'move'}
-                disabled={!passReady}
-                onClick={(event) => open('move', event)}
-              >
+              {/* 이동은 예약 화면의 지도와 3D를 그대로 쓴다. */}
+              <ButtonLink variant="secondary" to={`${PATHS.booking}?mode=move`}>
                 좌석 이동
-              </Button>
+              </ButtonLink>
             </>
           )}
           <Button
@@ -140,9 +144,13 @@ export function CurrentSeat({ current, command, onStart, onDone }: CurrentSeatPr
         {away && <p className="mt-3 text-sm text-muted">연장, 좌석 이동, 스피커 추가는 복귀한 뒤에 할 수 있어요.</p>}
 
         {shown === 'extend' && <ExtendPanel {...panelProps} />}
-        {shown === 'move' && <MovePanel {...panelProps} />}
         {shown === 'checkout' && <CheckOutPanel {...panelProps} />}
-        {shown === 'speaker' && <SpeakerPanel {...panelProps} />}
+        {shown === 'speaker' && (
+          <SpeakerPanel
+            {...panelProps}
+            onDone={(message) => (returnTo ? void navigate(returnTo, { replace: true }) : finish(message))}
+          />
+        )}
         {command.error && (
           <p role="alert" className="mt-4 font-semibold text-danger">
             {command.error.message}

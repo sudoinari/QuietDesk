@@ -12,7 +12,7 @@ import { seatStates } from './availability'
 import { Dialog, Row } from './checkout'
 import { SeatPicker } from './SeatPicker'
 import { MARKS, type SeatMark } from './status'
-import { uncertain } from './useApproval'
+import { notSent, uncertain } from './useApproval'
 
 /** 옮길 수 없는 이유를 알리고 돌아갈 길을 보여 준다. */
 function Unavailable({ message }: { message: string }) {
@@ -73,7 +73,7 @@ export function MoveSeat() {
 }
 
 function MoveCurrent({ current, onMoved }: { current: CurrentUse; onMoved: (next: { seatId: SeatId; endsAt: number }) => void }) {
-  const { reservations, sessions, passes, clock } = useServices()
+  const { reservations, sessions, passes, clock, sync } = useServices()
   const { session, reservation, speaker } = current
   const command = useCommand()
   const now = useNow(10_000)
@@ -130,9 +130,11 @@ function MoveCurrent({ current, onMoved }: { current: CurrentUse; onMoved: (next
   async function confirm() {
     if (!chosen) return
     // 응답이 유실된 사이 이용 기록이 새로고침되어도 같은 요청 번호를 재사용한다.
+    const retrying = pendingAction.current !== null
     const action = pendingAction.current ?? `move:${session.moves.length}:${chosen}`
-    pendingAction.current = action
     await command.run(action, async (requestId) => {
+      if (!retrying && sync.getConnection() === 'offline') return notSent()
+      pendingAction.current = action
       const result = await sessions.move({ requestId, toSeatId: chosen })
       if (result.ok) {
         pendingAction.current = null

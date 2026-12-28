@@ -62,6 +62,7 @@ export async function createSupabaseServices(
     gateway,
     loadMember: async () => (await rpc('get_my_profile')) as Result<Member | null>,
     onMemberChange: (memberId) => sync.setMember(memberId),
+    announceSignOut: () => rpc('announce_sign_out'),
   })
   const repositories = createRepositories({ rpc, features, onSignal: (signal) => sync.acceptSignal(signal) })
 

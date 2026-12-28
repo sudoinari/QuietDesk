@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useCurrentUse } from '@/app/currentUse'
+import { useAuthLink } from '@/app/next'
 import { PATHS } from '@/app/routes'
 import { useAuthState, useConnection, useServices } from '@/app/services'
 import {
@@ -19,6 +20,7 @@ import './noise-map.css'
 function NoiseMap({ memberId }: { memberId: string | null }) {
   const { measurements, reservations, sessions, passes, clock } = useServices()
   const { status, current, refresh } = useCurrentUse()
+  const authLink = useAuthLink()
   const connection = useConnection()
   const connected = connection === 'local' || connection === 'online'
   const session = current?.session
@@ -105,7 +107,7 @@ function NoiseMap({ memberId }: { memberId: string | null }) {
     if (!groups.length) {
       return (
         <p>같은 기기로 확인된 실측이 부족해 추천을 보류해요.{' '}
-          {memberId ? <Link to={PATHS.experience}>소음 제어 체험</Link> : <Link to={PATHS.auth}>로그인하고 내 기록 확인</Link>}
+          {memberId ? <Link to={PATHS.experience}>소음 제어 체험</Link> : <Link to={authLink}>로그인하고 내 기록 확인</Link>}
         </p>
       )
     }

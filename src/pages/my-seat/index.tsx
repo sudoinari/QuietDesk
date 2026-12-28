@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { useCurrentUse } from '@/app/currentUse'
+import { PAGE_TITLES, PATHS } from '@/app/routes'
 import { useAuthState } from '@/app/services'
 import { Button } from '@/ui'
 import { CurrentSeat } from './CurrentSeat'
 import { useCommand } from './hooks'
 import { NoSeat } from './NoSeat'
 import { SignedOut } from './SignedOut'
+
+const LINKS = [PATHS.experience, PATHS.noiseMap, PATHS.extras] as const
 
 /** 로그인 상태와 이용 상태에 따라 보여 줄 내용을 고른다. */
 function MySeat() {
@@ -46,13 +50,21 @@ function MySeat() {
         </Button>
       </div>
     )
-    if (!current) {
-      return retry || <NoSeat memberId={auth.member.id} command={command} onStart={onStart} onDone={onDone} />
-    }
     return (
       <>
         {retry}
-        <CurrentSeat key={current.session.id} current={current} command={command} onStart={onStart} onDone={onDone} />
+        {current ? (
+          <CurrentSeat key={current.session.id} current={current} command={command} onStart={onStart} onDone={onDone} />
+        ) : (
+          !retry && <NoSeat memberId={auth.member.id} command={command} onStart={onStart} onDone={onDone} />
+        )}
+        <nav aria-label="함께 쓰는 화면" className="mt-10 flex flex-wrap gap-x-6 border-t border-line pt-3">
+          {LINKS.map((path) => (
+            <Link key={path} to={path} className="inline-flex min-h-11 items-center font-semibold text-brand underline">
+              {PAGE_TITLES[path]}
+            </Link>
+          ))}
+        </nav>
       </>
     )
   }

@@ -16,7 +16,7 @@ declare global {
 // 브라우저를 설치하지 않은 컴퓨터에서는 이 검사를 건너뛴다.
 export const hasBrowser = existsSync(chromium.executablePath())
 
-// 아직 스피커를 붙인 화면이 없으므로 검사할 때만 빈 페이지를 띄운다. 아래 빈 칸은 스크롤 확인용이다.
+// 다른 화면의 영향을 받지 않고 뷰어만 검사하려고 빈 페이지를 띄운다. 아래 빈 칸은 스크롤 확인용이다.
 const page = `<!doctype html><html lang="ko"><meta name="viewport" content="width=device-width"><body style="margin:0">
 <div id="host" style="height:100vh"></div><div style="height:900px"></div>
 <script type="module">import { mountSpeaker } from '/src/three/speaker/index.ts'; window.mountSpeaker = mountSpeaker</script></body></html>`

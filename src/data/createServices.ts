@@ -1,6 +1,5 @@
 import { systemClock, type AppServices, type Clock, type FeatureFlags } from '@/contracts'
 import { createAudioOccupancy } from '@/audio/occupancy'
-import { pricingPolicy } from '@/domain/pricing'
 import { createMemoryServices } from './memory/services'
 import type { StateStorage } from './memory/store'
 
@@ -14,14 +13,25 @@ export function createDemoServices(options: { clock?: Clock; storage?: StateStor
     storage: options.storage ?? null,
     audio: createAudioOccupancy(),
     features: FEATURES,
-    pricing: pricingPolicy,
   })
 }
 
-/** 브라우저 설정에 따라 저장 공간 접근 자체가 막힐 수 있다. */
-function browserStorage(): StateStorage | null {
+/**
+ * 같은 브라우저의 모든 탭이 함께 쓰는 저장 공간.
+ * 브라우저 설정에 따라 접근 자체가 막힐 수 있다.
+ */
+export function browserStorage(): StateStorage | null {
   try {
-    return window.sessionStorage
+    const { localStorage } = window
+    return {
+      getItem: (key) => localStorage.getItem(key),
+      setItem: (key, value) => localStorage.setItem(key, value),
+      // storage 이벤트는 값을 바꾼 탭이 아니라 나머지 탭에만 온다.
+      watch: (key, listener) =>
+        window.addEventListener('storage', (event) => {
+          if (event.key === key) listener()
+        }),
+    }
   } catch {
     return null
   }

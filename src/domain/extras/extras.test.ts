@@ -14,7 +14,6 @@ import {
 import { createAudioOccupancy } from '@/audio/occupancy'
 import { createDemoServices } from '@/data/createServices'
 import { createMemoryServices } from '@/data/memory/services'
-import { pricingPolicy } from '@/domain/pricing'
 import {
   activeFixedSeats,
   daysLeft,
@@ -216,7 +215,6 @@ describe('부가 기능 끄기', () => {
       storage: null,
       audio: createAudioOccupancy(),
       features: { entryCode: false, fixedSeat: false, locker: false },
-      pricing: pricingPolicy,
     })
     await signIn(services, 'demo-sky')
     const reservation = value(await book(services, START, START + HOUR))

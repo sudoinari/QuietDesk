@@ -3,6 +3,8 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { BrandLogo } from '@/ui/BrandLogo'
 import { AudioGuard } from './AudioGuard'
 import { ErrorBoundary } from './ErrorBoundary'
+import { useAuthLink } from './next'
+import { OutingNotice } from './OutingNotice'
 import { MENU_PATHS, PAGE_TITLES, PATHS, type AppPath } from './routes'
 import { useAuthState, useConnection, useServices } from './services'
 
@@ -48,6 +50,7 @@ function MenuLinks({ onSelect }: { onSelect?: () => void }) {
 
 function Header() {
   const auth = useAuthState()
+  const authLink = useAuthLink()
   const [menuOpen, setMenuOpen] = useState(false)
   const closeMenu = () => setMenuOpen(false)
 
@@ -63,7 +66,7 @@ function Header() {
           </ul>
         </nav>
         <Link
-          to={PATHS.auth}
+          to={auth.status === 'signed-in' ? PATHS.auth : authLink}
           onClick={closeMenu}
           className="flex min-h-11 items-center rounded-md px-2.5 font-semibold hover:text-brand"
         >
@@ -111,6 +114,8 @@ export function Layout() {
       <AudioGuard />
       <ModeNotice />
       <Header />
+      {/* 내 좌석 화면에는 같은 알림이 이미 있다. */}
+      {cleanPath !== PATHS.mySeat && <OutingNotice />}
       <main id="main" tabIndex={-1} className="flex-1 outline-none">
         {/* key가 바뀌면 오류 상태도 새로 시작한다. */}
         <ErrorBoundary key={pathname}>

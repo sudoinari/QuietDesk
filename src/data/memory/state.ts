@@ -1,4 +1,5 @@
 import type {
+  AudioStopReason,
   DemoAccount,
   EntryCode,
   LockerRental,
@@ -15,7 +16,7 @@ import type {
 } from '@/contracts'
 
 /** 저장 모양이 바뀌면 숫자를 올린다. 예전 모양의 저장값은 버리고 새로 시작한다. */
-export const STATE_VERSION = 1
+export const STATE_VERSION = 2
 
 export interface StoredEntryCode extends EntryCode {
   readonly memberId: MemberId
@@ -29,6 +30,10 @@ export interface StoredEntryCode extends EntryCode {
  */
 export interface DemoState {
   version: number
+  /** 이 데모를 처음 만든 시각 */
+  createdAt: UtcMs
+  /** 마이크와 소리를 멈춰야 했던 횟수와 마지막 이유. 다른 탭이 이 수를 보고 함께 멈춘다. */
+  stops: { readonly count: number; readonly reason: AudioStopReason | null }
   nextNumber: number
   signedInId: MemberId | null
   members: readonly Member[]

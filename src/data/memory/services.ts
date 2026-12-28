@@ -18,29 +18,29 @@ import {
   type MemberId,
   type MockPayment,
   type PaidCommand,
-  type PassProduct,
   type PaymentPurpose,
   type PriceQuote,
-  type PricingPolicy,
   type QuoteRequest,
   type Reservation,
   type ReservationId,
   type Result,
   type SeatOccupancyState,
   type SpeakerRental,
-  type UsageSession,
   type UtcMs,
 } from '@/contracts'
 import { judgePermission } from '@/domain/permission'
+import { extensionPrice, findProduct, pricingPolicy, purchasePass } from '@/domain/pricing'
+import * as rules from '@/domain/session'
 import {
   checkDuration,
   checkPass,
-  endSession,
   endSpeakers,
   extensionLimit,
+  fundingPass,
   isHolding,
   isSeatFree,
-  outingDueAt,
+  saveEnded,
+  seatBlocks,
 } from './rules'
 import { createSeedState } from './seed'
 import { DEMO_ACCOUNTS, patchById, takeId, type DemoState } from './state'
@@ -49,7 +49,6 @@ import { createMemoryStore, type StateStorage, type Transaction } from './store'
 const ENTRY_CODE_VALID_MS = 60_000 // 출입 코드는 60초만 유효하다(예시 값).
 
 export interface MemoryServicesOptions extends Pick<AppServices, 'clock' | 'audio' | 'features'> {
-  readonly pricing: PricingPolicy
   readonly storage: StateStorage | null
 }
 
@@ -77,8 +76,14 @@ function requireCurrent(tx: Transaction): Result<CurrentUse> {
   return current ? ok(current) : fail('invalid-state', '지금 이용 중인 좌석이 없어요.')
 }
 
-/** 바뀐 뒤의 현재 이용을 다시 읽어 돌려준다. */
-const currentAfter = (tx: Transaction): Result<CurrentUse> => requireCurrent(tx)
+/** 규칙이 돌려준 새 이용을 저장하고, 저장된 값을 다시 읽어 돌려준다. */
+function saveCurrent(tx: Transaction, next: Result<CurrentUse>): Result<CurrentUse> {
+  if (!next.ok) return next
+  const { session, reservation } = next.value
+  tx.draft.sessions = patchById(tx.draft.sessions, session.id, session)
+  tx.draft.reservations = patchById(tx.draft.reservations, reservation.id, reservation)
+  return requireCurrent(tx)
+}
 
 /** 화면이 보여 준 금액을 확인하고 모의 결제를 기록한다. 0원이면 결제 기록을 만들지 않는다. */
 function payMock(
@@ -111,11 +116,11 @@ function payMock(
 
 /** 합성 계정과 메모리 저장소로 모든 서비스를 만든다. */
 export function createMemoryServices(options: MemoryServicesOptions): AppServices {
-  const { clock, audio, features, pricing, storage } = options
+  const { clock, audio, features, storage } = options
   const store = createMemoryStore({
     clock,
     storage,
-    createInitialState: (now) => createSeedState(now, pricing),
+    createInitialState: (now) => createSeedState(now, pricingPolicy),
   })
 
   /** 로그인한 회원의 자료만 읽는다. */
@@ -127,17 +132,12 @@ export function createMemoryServices(options: MemoryServicesOptions): AppService
 
   // ---- 금액 계산: 요금표는 src/domain/pricing 하나만 쓴다 ----
 
-  function findProduct(productId: string): Result<PassProduct> {
-    const product = pricing.products.find((item) => item.id === productId)
-    return product ? ok(product) : fail('not-found', '없는 이용권이에요.')
-  }
-
   function quoteReservation(request: QuoteRequest): Result<PriceQuote> {
     const minutes = checkDuration(request.range)
     if (!minutes.ok) return minutes
-    const seat = request.funding.kind === 'pass' ? ok(0) : pricing.seatPrice(minutes.value)
+    const seat = request.funding.kind === 'pass' ? ok(0) : pricingPolicy.seatPrice(minutes.value)
     if (!seat.ok) return seat
-    const speaker = request.withSpeaker ? pricing.speakerPrice(minutes.value) : ok(0)
+    const speaker = request.withSpeaker ? pricingPolicy.speakerPrice(minutes.value) : ok(0)
     if (!speaker.ok) return speaker
     return ok({
       minutes: minutes.value,
@@ -162,7 +162,7 @@ export function createMemoryServices(options: MemoryServicesOptions): AppService
     const startAt = Math.max(now, reservation.range.startAt)
     const left = rangeMinutes({ startAt, endAt: reservation.range.endAt })
     const minutes = Math.ceil(left / USE_STEP_MINUTES) * USE_STEP_MINUTES
-    const price = pricing.speakerPrice(minutes)
+    const price = pricingPolicy.speakerPrice(minutes)
     if (!price.ok) return price
     return ok({
       minutes,
@@ -174,16 +174,23 @@ export function createMemoryServices(options: MemoryServicesOptions): AppService
     })
   }
 
-  function quoteExtend(state: DemoState, current: CurrentUse, request: ExtensionRequest): Result<ExtensionQuote> {
+  function quoteExtend(
+    state: DemoState,
+    current: CurrentUse,
+    request: ExtensionRequest,
+    now: UtcMs,
+  ): Result<ExtensionQuote> {
     const { reservation, session, speaker } = current
     if (session.state !== 'in-use') return fail('invalid-state', '외출에서 돌아온 뒤 연장할 수 있어요.')
     if (!Number.isInteger(request.addMinutes) || request.addMinutes <= 0 || request.addMinutes % USE_STEP_MINUTES !== 0) {
       return fail('invalid-input', '연장 시간은 30분 단위로 골라 주세요.')
     }
 
-    const limit = extensionLimit(state, reservation)
-    if (request.addMinutes > limit.maxAddMinutes) {
-      switch (limit.limitedBy) {
+    const limit = extensionLimit(state, current, now)
+    if (!limit.ok) return limit
+    if (request.addMinutes > limit.value.maxAddMinutes) {
+      // 서버 함수와 같은 문장을 돌려준다.
+      switch (limit.value.limitedBy) {
         case 'max-use':
           return fail('limit-exceeded', '전체 이용은 12시간까지예요.')
         case 'next-reservation':
@@ -198,17 +205,16 @@ export function createMemoryServices(options: MemoryServicesOptions): AppService
     const newEndAt = reservation.range.endAt + request.addMinutes * MS_PER_MINUTE
     let seatAmountWon = 0
     if (reservation.funding.kind === 'mock-payment') {
-      // 늘어난 전체 시간의 요금에서 이미 낸 좌석 요금을 뺀다.
-      const whole = pricing.seatPrice(rangeMinutes(reservation.range) + request.addMinutes)
-      if (!whole.ok) return whole
-      seatAmountWon = whole.value - reservation.seatAmountWon
+      const extra = extensionPrice(rangeMinutes(reservation.range), request.addMinutes, reservation.seatAmountWon)
+      if (!extra.ok) return extra
+      seatAmountWon = extra.value
     }
 
     let speakerAmountWon = 0
     if (request.extendSpeaker) {
       if (!speaker) return fail('invalid-state', '빌린 스피커가 없어요.')
       const extra = rangeMinutes({ startAt: speaker.range.endAt, endAt: newEndAt })
-      const price = pricing.speakerPrice(Math.ceil(extra / USE_STEP_MINUTES) * USE_STEP_MINUTES)
+      const price = pricingPolicy.speakerPrice(Math.ceil(extra / USE_STEP_MINUTES) * USE_STEP_MINUTES)
       if (!price.ok) return price
       speakerAmountWon = price.value
     }
@@ -221,13 +227,16 @@ export function createMemoryServices(options: MemoryServicesOptions): AppService
     const member = store.currentMember()
     return member ? { status: 'signed-in', member } : { status: 'signed-out' }
   }
+  const idOf = (state: AuthState) => (state.status === 'signed-in' ? state.member.id : null)
   let authState = readAuthState()
   const authListeners = new Set<() => void>()
-  function changeAccount(memberId: MemberId | null) {
-    store.setSignedIn(memberId)
-    authState = readAuthState()
+  // 이 탭이든 다른 탭이든 계정이 바뀌면 화면의 로그인 상태도 바꾼다.
+  store.subscribe(() => {
+    const next = readAuthState()
+    if (idOf(next) === idOf(authState)) return
+    authState = next
     authListeners.forEach((listener) => listener())
-  }
+  })
 
   return {
     mode: 'demo',
@@ -249,7 +258,7 @@ export function createMemoryServices(options: MemoryServicesOptions): AppService
         if (credentials.kind !== 'demo') return fail('invalid-input', '데모에서는 합성 계정만 쓸 수 있어요.')
         const account = DEMO_ACCOUNTS.find((item) => item.id === credentials.accountId)
         if (!account) return fail('not-found', '없는 데모 계정이에요.')
-        changeAccount(account.id)
+        store.setSignedIn(account.id)
         const member = store.currentMember()
         return member ? ok(member) : fail('not-found', '없는 데모 계정이에요.')
       },
@@ -257,7 +266,7 @@ export function createMemoryServices(options: MemoryServicesOptions): AppService
         return fail('invalid-state', '데모에서는 가입할 수 없어요. 합성 계정을 골라 주세요.')
       },
       async signOut() {
-        changeAccount(null)
+        store.setSignedIn(null)
         return ok(undefined)
       },
     },
@@ -391,26 +400,18 @@ export function createMemoryServices(options: MemoryServicesOptions): AppService
           if (reservation.status !== 'confirmed' || findCurrent(draft, member.id)) {
             return fail('invalid-state', '이미 입실했거나 끝난 예약이에요.')
           }
-          if (now < reservation.range.startAt) return fail('invalid-state', '예약 시작 시각부터 입실할 수 있어요.')
-
-          const session: UsageSession = {
-            id: takeId(draft, 'session'),
-            reservationId: reservation.id,
-            memberId: member.id,
-            seatId: reservation.seatId,
-            state: 'in-use',
-            checkedInAt: now,
-            // 늦게 입실해도 끝나는 시각은 예약한 그대로다.
-            endsAt: reservation.range.endAt,
-            outings: [],
-            moves: [],
-            endedAt: null,
-            endReason: null,
-            settlement: null,
-          }
-          draft.sessions = [...draft.sessions, session]
-          draft.reservations = patchById(draft.reservations, reservation.id, { status: 'in-use' })
-          return currentAfter(tx)
+          const entered = rules.checkIn(
+            {
+              sessionId: takeId(draft, 'session'),
+              reservation,
+              speaker: findSpeaker(draft, reservation.id),
+              memberSessions: draft.sessions.filter((item) => item.memberId === member.id),
+            },
+            now,
+          )
+          if (!entered.ok) return entered
+          draft.sessions = [...draft.sessions, entered.value.session]
+          return saveCurrent(tx, entered)
         })
       },
 
@@ -420,17 +421,7 @@ export function createMemoryServices(options: MemoryServicesOptions): AppService
           command.requestId,
           (tx) => {
             const current = requireCurrent(tx)
-            if (!current.ok) return current
-            const { session } = current.value
-            if (session.state !== 'in-use') return fail('invalid-state', '이미 외출 중이에요.')
-            tx.draft.sessions = patchById(tx.draft.sessions, session.id, {
-              state: 'away',
-              outings: [
-                ...session.outings,
-                { startedAt: tx.now, returnDueAt: outingDueAt(tx.now, session.endsAt), returnedAt: null },
-              ],
-            })
-            return currentAfter(tx)
+            return current.ok ? saveCurrent(tx, rules.startOuting(current.value, tx.now)) : current
           },
           'outing',
         )
@@ -439,33 +430,24 @@ export function createMemoryServices(options: MemoryServicesOptions): AppService
       async endOuting(command) {
         return store.transact('session.outing-end', command.requestId, (tx) => {
           const current = requireCurrent(tx)
-          if (!current.ok) return current
-          const { session } = current.value
-          if (session.state !== 'away') return fail('invalid-state', '외출 중이 아니에요.')
-          tx.draft.sessions = patchById(tx.draft.sessions, session.id, {
-            state: 'in-use',
-            outings: session.outings.map((outing) =>
-              outing.returnedAt === null ? { ...outing, returnedAt: tx.now } : outing,
-            ),
-          })
-          return currentAfter(tx)
+          return current.ok ? saveCurrent(tx, rules.endOuting(current.value, tx.now)) : current
         })
       },
 
       async getExtensionLimit() {
-        return readMine((state, memberId) => {
+        return readMine((state, memberId, now) => {
           const current = findCurrent(state, memberId)
           return current
-            ? ok(extensionLimit(state, current.reservation))
+            ? extensionLimit(state, current, now)
             : fail('invalid-state', '지금 이용 중인 좌석이 없어요.')
         })
       },
 
       async quoteExtension(request) {
-        return readMine((state, memberId) => {
+        return readMine((state, memberId, now) => {
           const current = findCurrent(state, memberId)
           return current
-            ? quoteExtend(state, current, request)
+            ? quoteExtend(state, current, request, now)
             : fail('invalid-state', '지금 이용 중인 좌석이 없어요.')
         })
       },
@@ -476,7 +458,7 @@ export function createMemoryServices(options: MemoryServicesOptions): AppService
           const current = requireCurrent(tx)
           if (!current.ok) return current
           const { session, reservation, speaker } = current.value
-          const quote = quoteExtend(draft, current.value, command)
+          const quote = quoteExtend(draft, current.value, command, tx.now)
           if (!quote.ok) return quote
           const { newEndAt, seatAmountWon, speakerAmountWon, totalWon } = quote.value
           const paid = payMock(tx, command, totalWon, 'extension', reservation.id)
@@ -493,7 +475,7 @@ export function createMemoryServices(options: MemoryServicesOptions): AppService
               amountWon: speaker.amountWon + speakerAmountWon,
             })
           }
-          return currentAfter(tx)
+          return requireCurrent(tx)
         })
       },
 
@@ -505,25 +487,12 @@ export function createMemoryServices(options: MemoryServicesOptions): AppService
             const { draft, now, member } = tx
             const current = requireCurrent(tx)
             if (!current.ok) return current
-            const { session, reservation } = current.value
-            const { toSeatId } = command
-            if (!isSeatId(toSeatId)) return fail('invalid-input', '없는 좌석이에요.')
-            if (session.state !== 'in-use') return fail('invalid-state', '외출에서 돌아온 뒤 옮길 수 있어요.')
-            if (toSeatId === session.seatId) return fail('invalid-input', '지금 앉은 자리예요.')
-            const { funding } = reservation
-            if (funding.kind === 'pass') {
-              const pass = draft.passes.find((item) => item.id === funding.passId)
-              if (pass?.kind === 'fixed-seat') return fail('pass-not-usable', '고정석권은 지정한 자리에서만 쓸 수 있어요.')
-            }
-            if (!isSeatFree(draft, toSeatId, { startAt: now, endAt: session.endsAt }, member.id, reservation.id)) {
-              return fail('seat-taken', '남은 시간 동안 비어 있지 않은 자리예요. 지금 자리는 그대로예요.')
-            }
-            draft.reservations = patchById(draft.reservations, reservation.id, { seatId: toSeatId })
-            draft.sessions = patchById(draft.sessions, session.id, {
-              seatId: toSeatId,
-              moves: [...session.moves, { fromSeatId: session.seatId, toSeatId, movedAt: now }],
-            })
-            return currentAfter(tx)
+            const { reservation } = current.value
+            const plan = rules.planMove(current.value, command.toSeatId, fundingPass(draft, reservation), now)
+            if (!plan.ok) return plan
+            const blocks = seatBlocks(draft, plan.value.seatId, member.id, reservation.id)
+            const moved = rules.finishMove(current.value, rules.holdSeat(plan.value, blocks), now)
+            return moved.error ? { ok: false, error: moved.error } : saveCurrent(tx, ok(moved.current))
           },
           'seat-moved',
         )
@@ -536,9 +505,10 @@ export function createMemoryServices(options: MemoryServicesOptions): AppService
           (tx) => {
             const current = requireCurrent(tx)
             if (!current.ok) return current
-            endSession(tx.draft, current.value.session, tx.now, 'checkout')
-            const ended = tx.draft.sessions.find((item) => item.id === current.value.session.id)
-            return ended ? ok(ended) : fail('unknown', '퇴실 결과를 확인하지 못했어요.')
+            const ended = rules.checkOut(current.value, tx.now)
+            if (!ended.ok) return ended
+            saveEnded(tx.draft, ended.value.session)
+            return ok(ended.value.session)
           },
           'checkout',
         )
@@ -547,7 +517,7 @@ export function createMemoryServices(options: MemoryServicesOptions): AppService
 
     passes: {
       listProducts: () =>
-        pricing.products.filter(
+        pricingPolicy.products.filter(
           (item) => (features.fixedSeat || item.kind !== 'fixed-seat') && (features.locker || item.kind !== 'locker'),
         ),
 
@@ -561,39 +531,27 @@ export function createMemoryServices(options: MemoryServicesOptions): AppService
         return store.transact('pass.purchase', command.requestId, (tx) => {
           const { draft, now, member } = tx
           const { item } = command
-          const found = item.kind === 'product' ? findProduct(item.productId) : pricing.customTimeProduct(item.minutes)
+          const found = findProduct(item)
           if (!found.ok) return found
-          const product = found.value
-          const { kind } = product
+          const { kind, priceWon } = found.value
           if (kind === 'locker') return fail('invalid-input', '사물함은 사물함 화면에서 빌려 주세요.')
+          if (kind === 'fixed-seat' && !features.fixedSeat) return fail('feature-disabled', '고정석은 지금 쓸 수 없어요.')
 
-          const expiresAt = now + product.validDays * MS_PER_DAY
-          const seatId = kind === 'fixed-seat' && item.kind === 'product' ? item.seatId : null
-          if (kind === 'fixed-seat') {
-            if (!features.fixedSeat) return fail('feature-disabled', '고정석은 지금 쓸 수 없어요.')
-            if (seatId === null || !isSeatId(seatId)) return fail('invalid-input', '고정할 자리를 골라 주세요.')
+          const bought = purchasePass({ passId: takeId(draft, 'pass'), memberId: member.id, item, now })
+          if (!bought.ok) return bought
+          const pass = bought.value
+          const { seatId, expiresAt } = pass
+          if (seatId !== null) {
             const alreadyMine = draft.passes.some(
-              (pass) => pass.kind === 'fixed-seat' && pass.seatId === seatId && pass.expiresAt > now,
+              (other) => other.kind === 'fixed-seat' && other.seatId === seatId && other.expiresAt > now,
             )
             if (alreadyMine || !isSeatFree(draft, seatId, { startAt: now, endAt: expiresAt }, member.id)) {
               return fail('seat-taken', '이 기간에 이미 다른 이용이 있는 자리예요.')
             }
           }
 
-          const paid = payMock(tx, command, product.priceWon, 'pass', null)
+          const paid = payMock(tx, command, priceWon, 'pass', null)
           if (!paid.ok) return paid
-          const pass = {
-            id: takeId(draft, 'pass'),
-            memberId: member.id,
-            productId: product.id,
-            kind,
-            name: product.name,
-            purchasedAt: now,
-            expiresAt,
-            grantedMinutes: product.grantMinutes,
-            remainingMinutes: product.grantMinutes,
-            seatId,
-          }
           draft.passes = [...draft.passes, pass]
           return ok(pass)
         })
@@ -704,7 +662,7 @@ export function createMemoryServices(options: MemoryServicesOptions): AppService
           if (draft.lockers.some((item) => item.lockerNumber === lockerNumber && item.status === 'active')) {
             return fail('locker-taken', '이미 대여 중인 사물함이에요.')
           }
-          const product = pricing.products.find((item) => item.kind === 'locker')
+          const product = pricingPolicy.products.find((item) => item.kind === 'locker')
           if (!product) return fail('not-found', '사물함 상품이 없어요.')
           const paid = payMock(tx, command, product.priceWon, 'locker', null)
           if (!paid.ok) return paid

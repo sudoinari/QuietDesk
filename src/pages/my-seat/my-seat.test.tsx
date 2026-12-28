@@ -116,9 +116,11 @@ describe('내 좌석', { timeout: 30_000 }, () => {
     await user.click(region('스피커 추가').getByRole('button', { name: '모의 결제하고 추가' }))
     expect(await screen.findByText('대여 중 · 13:00까지')).toBeVisible()
 
-    await user.click(screen.getByRole('button', { name: '좌석 이동' }))
-    await user.click(await region('좌석 이동').findByRole('button', { name: 'F01' }))
-    await user.click(region('좌석 이동').getByRole('button', { name: 'F01 자리로 옮기기' }))
+    // 이동은 예약 화면의 지도에서 한다. 옮긴 결과가 이 화면에 그대로 이어진다.
+    expect(screen.getByRole('link', { name: '좌석 이동' })).toHaveAttribute('href', '/booking?mode=move')
+    await act(async () => {
+      await services.sessions.move({ requestId: 'move', toSeatId: 'F01' })
+    })
     expect(await screen.findByRole('heading', { name: 'F01 · 집중석' })).toBeVisible()
     expect(screen.getByText('대여 중 · 13:00까지')).toBeVisible()
 
@@ -242,6 +244,7 @@ describe('내 좌석', { timeout: 30_000 }, () => {
 
   it('로그인하지 않으면 계정 화면으로 안내한다', async () => {
     open(createDemoServices())
-    expect(await screen.findByRole('link', { name: '계정 열기' })).toHaveAttribute('href', PATHS.auth)
+    // 로그인하면 이 화면으로 돌아온다.
+    expect(await screen.findByRole('link', { name: '계정 열기' })).toHaveAttribute('href', '/auth?next=/my-seat')
   })
 })

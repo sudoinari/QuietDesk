@@ -12,7 +12,7 @@ import {
   type UsageSession,
   type UtcMs,
 } from '@/contracts'
-import { outingDueAt } from './rules'
+import { outingDueAt } from '@/domain/session'
 import { DEMO_ACCOUNTS, STATE_VERSION, type DemoState } from './state'
 
 // 데모를 처음 열었을 때의 자료. 전부 만들어 낸 합성 예시이며 실제 이용 기록이나 측정값이 아니다.
@@ -202,6 +202,8 @@ export function createSeedState(now: UtcMs, pricing: PricingPolicy): DemoState {
 
   return {
     version: STATE_VERSION,
+    createdAt: now,
+    stops: { count: 0, reason: null },
     nextNumber: 1,
     signedInId: null,
     members,

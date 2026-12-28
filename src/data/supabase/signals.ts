@@ -13,7 +13,7 @@ interface MemberSignal {
   readonly stopReason: AudioStopReason | null
 }
 
-const STOP_REASONS: readonly AudioStopReason[] = ['outing', 'checkout', 'expired', 'seat-moved']
+const STOP_REASONS: readonly AudioStopReason[] = ['outing', 'checkout', 'expired', 'seat-moved', 'signed-out']
 
 /** DB의 member_signals 한 줄을 읽는다. 모양이 다르면 null. */
 function parseSignal(raw: unknown): MemberSignal | null {
