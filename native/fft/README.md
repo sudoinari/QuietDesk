@@ -4,7 +4,7 @@
 
 ## 지금 웹에서 쓰는 경로
 
-**TypeScript** (`src/domain/signal/fft.ts`). 개발 환경에 emcc가 없어 WebAssembly는 빌드하지 않았다. 이 폴더의 C++은 g++ 검증에만 쓰고 웹에서는 실행하지 않는다. 계산 결과의 `computePath`가 실제 경로를 알려 준다.
+**TypeScript** (`src/domain/signal/fft.ts`). 개발 환경에 emcc가 없어 WebAssembly는 빌드하지 않았다. 이 폴더의 C++은 g++ 검증에만 쓰고 웹에서는 실행하지 않는다. 계산 결과의 `computePath`가 실제 경로를 알려 준다. 
 
 ## 규격
 
