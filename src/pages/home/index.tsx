@@ -3,11 +3,9 @@ import { useCurrentUse } from '@/app/currentUse'
 import { PATHS } from '@/app/routes'
 import { SEATS, SEAT_ZONE_LABEL, type SeatZone } from '@/contracts/seat'
 import { Button, ButtonLink } from '@/ui'
-import { BrandLogo } from '@/ui/BrandLogo'
 import carrel from './carrel.svg'
 import speaker from './speaker.svg'
 import { SpaceViewer, SpeakerViewer } from './Viewers'
-import { WaveHero } from './WaveHero'
 import './home.css'
 
 function Arrow() {
@@ -52,9 +50,6 @@ function SeatAction() {
               </ButtonLink>
             </>
           )}
-        </div>
-        <div className="home-coin" aria-hidden="true">
-          <BrandLogo variant="symbol" />
         </div>
       </div>
     </section>
@@ -191,7 +186,6 @@ export default function HomePage() {
     <div ref={home}>
       <SeatAction />
       <SeatCounts />
-      <WaveHero />
       <Previews />
     </div>
   )
