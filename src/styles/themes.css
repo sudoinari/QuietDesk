@@ -1,0 +1,60 @@
+/* 화면 모드. 색 이름의 값만 바꾸면 모든 화면이 따라온다. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-paper: #101416;
+  --color-ink: #e8ecea;
+  --color-muted: #a3aeab;
+  --color-line: #2b3436;
+  --color-brand: #2fb3a5;
+  --color-brand-dark: #6fdccd;
+  --color-wood: #232a2a;
+  --color-logo-navy: #b9c4ff;
+  --color-logo-red: #ff6b70;
+  --color-surface: #171d20;
+  --color-selected: #12342f;
+  --color-unavailable: #22282a;
+  --color-control-line: #66716f;
+  --color-danger: #ff8a94;
+}
+/* 자습실: 불 끈 자습실에서 책상 등만 켠 것처럼 따뜻하고 어둡게 */
+:root[data-theme="study"] {
+  color-scheme: dark;
+  --color-paper: #1b1612;
+  --color-ink: #f3e9da;
+  --color-muted: #bcae99;
+  --color-line: #3b3126;
+  --color-brand: #e0a449;
+  --color-brand-dark: #f5c77e;
+  --color-wood: #30261b;
+  --color-logo-navy: #f3e9da;
+  --color-logo-red: #ff7a5c;
+  --color-surface: #241d17;
+  --color-selected: #3d2f1c;
+  --color-unavailable: #2d2620;
+  --color-control-line: #7a6a55;
+  --color-danger: #ff9a86;
+}
+:root[data-theme="study"] body {
+  background: radial-gradient(70rem 36rem at 50% -8rem, rgb(224 164 73 / 20%), transparent 70%), var(--color-paper) fixed;
+}
+/* 어두운 모드에서는 밝게 고정해 둔 조각들을 함께 맞춘다. */
+:root:is([data-theme="dark"], [data-theme="study"]) {
+  .qd-primary, .qd-segment button[aria-pressed="true"] { color: #10140f; }
+  .home-hero::before { opacity: .28; }
+  .speaker-preview { background: linear-gradient(105deg, var(--color-surface), var(--color-selected)); }
+  .study-room { color: var(--color-ink); }
+  .study-room-tools :is(button, select) { background: var(--color-surface); border-color: var(--color-line); }
+  .study-room-foot p, .study-room-foot strong { color: var(--color-muted); }
+  .qd-map svg { filter: brightness(.86) saturate(.85); }
+}
+.qd-theme { display: inline-flex; align-items: center; gap: .375rem; min-height: 2.75rem; padding: 0 .625rem; border-radius: 999px; font-weight: 650; }
+.qd-theme:hover { color: var(--color-brand); }
+
+/* 화면을 옮길 때 새 화면이 아래에서 떠오른다. */
+.qd-page { animation: qd-enter .45s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes qd-enter { from { opacity: 0; translate: 0 14px; } to { opacity: 1; translate: 0 0; } }
+
+/* 내려가며 보이는 구역은 화면에 들어올 때 나타난다(지원하는 브라우저만). */
+@media (prefers-reduced-motion: no-preference) {
+  .qd-reveal.is-visible { animation: qd-enter .65s cubic-bezier(.2, .7, .2, 1); }
+}

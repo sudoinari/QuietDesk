@@ -185,7 +185,7 @@ export function LockerSection({ memberId }: { memberId: MemberId }) {
   return (
     <Section
       title="사물함"
-      summary={`${LOCKER_COUNT}칸(예시 값) 가운데 빈 칸을 골라 빌려요. 사물함 이용권으로는 입실할 수 없어요.`}
+      summary={`${LOCKER_COUNT}칸 가운데 빈 칸을 골라 빌려요. 사물함 이용권으로는 입실할 수 없어요.`}
     >
       {product ? (
         <Lockers memberId={memberId} product={product} />

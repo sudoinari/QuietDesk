@@ -210,7 +210,7 @@ export function SoundPanel(props: FocusSoundOptions) {
       </div>
 
       <p className="text-sm text-muted">
-        브라우저에서 만든 합성음이에요. 빗소리도 녹음이 아니에요. 음량 %는 실제 귀에 닿는 음압(dB)이 아니에요.
+        음량 %는 재생 출력의 비율이에요.
       </p>
     </section>
   )

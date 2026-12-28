@@ -9,7 +9,7 @@ import { LockerSection } from './LockerSection'
 /** 세 부가 기능은 features 설정으로 하나씩 끌 수 있다. 끄면 그 구역만 사라지고 예약과 이용은 그대로다. */
 export default function ExtrasPage() {
   const auth = useAuthState()
-  const { features, mode } = useServices()
+  const { features } = useServices()
   const anyOn = features.entryCode || features.fixedSeat || features.locker
 
   function content() {
@@ -31,7 +31,6 @@ export default function ExtrasPage() {
         {features.entryCode && <EntryPassSection memberId={memberId} />}
         {features.fixedSeat && <FixedSeatSection memberId={memberId} />}
         {features.locker && <LockerSection memberId={memberId} />}
-        {mode === 'demo' && <p className="text-sm text-muted">데모의 좌석과 사물함 상태는 합성 예시 값이에요.</p>}
       </div>
     )
   }

@@ -103,7 +103,7 @@ export function calculate({ settings, placement, mobile }: Request) {
   // 1 kHz의 파장(0.343 m)이 두 칸보다 짧으면 이동 방향이 거꾸로 보일 수 있다.
   const high = field.bands.some(b => b.frequencyHz === 1000)
   const grid = mobile
-    ? { ...ROOM_GRID, columns: high ? 109 : 73, rows: high ? 69 : 46 }
+    ? { ...ROOM_GRID, columns: high ? 69 : 46, rows: high ? 109 : 73 }
     : ROOM_GRID
   const { samples, ...stats } = sampleGrid(field, grid)
   // 큰 객체를 통째로 복사하지 않고 각 격자의 숫자만 보낸다. NaN은 계산 불가다.

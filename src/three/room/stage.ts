@@ -1,5 +1,10 @@
 import * as T from 'three'
+import { ROOM } from '@/domain/seats'
+import { flightPath } from './camera'
 import { createRoom } from './room'
+
+const FLIGHT_MS = 1600
+const ease = (t: number) => (t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
 
 /**
  * 빈 요소에 캔버스를 붙이고 방을 그린다. WebGL을 쓸 수 없으면 null을 돌려준다.
@@ -63,12 +68,68 @@ export function mountStage(host: HTMLElement, onLost: () => void) {
   observer.observe(host)
   room.resize(host.clientWidth, host.clientHeight)
 
+  // 좌석을 바꿀 때 바로 넘어가지 않고 카메라가 그 자리까지 따라 들어간다.
+  let flight = 0
+  let land: (() => void) | null = null
+  /** 날아가던 중이면 도착한 것으로 끝낸다. 사용자가 직접 돌려 보기 전에 부른다. */
+  function stop() {
+    cancelAnimationFrame(flight)
+    land?.()
+    land = null
+  }
+  function fly(change: () => void) {
+    const camera = room.camera
+    cancelAnimationFrame(flight)
+    land = null
+    const from = { position: camera.position.clone(), turn: camera.quaternion.clone(), fov: camera.fov }
+    change()
+    const to = { position: camera.position.clone(), turn: camera.quaternion.clone(), fov: camera.fov, near: camera.near, far: camera.far }
+    const far = from.position.distanceTo(to.position)
+    if (far < .05 || matchMedia('(prefers-reduced-motion: reduce)').matches) return draw()
+    const path = flightPath(from.position, to.position)
+    const arrive = () => {
+      camera.position.copy(to.position)
+      camera.quaternion.copy(to.turn)
+      camera.fov = to.fov
+      camera.near = to.near
+      camera.far = to.far
+      camera.updateProjectionMatrix()
+      room.interior(to.position.y < ROOM.height)
+      draw()
+    }
+    const start = performance.now()
+    const pose = (time: number) => {
+      const t = ease(Math.min(1, Math.max(0, (time - start) / FLIGHT_MS)))
+      path.getPoint(t, camera.position)
+      camera.quaternion.slerpQuaternions(from.turn, to.turn, t)
+      camera.fov = T.MathUtils.lerp(from.fov, to.fov, t)
+      camera.near = .05
+      camera.far = 100
+      camera.updateProjectionMatrix()
+      room.interior(camera.position.y < ROOM.height - .1)
+    }
+    const step = (time: number) => {
+      if (time - start >= FLIGHT_MS) {
+        land = null
+        return arrive()
+      }
+      pose(time)
+      draw()
+      flight = requestAnimationFrame(step)
+    }
+    land = arrive
+    pose(start)
+    draw()
+    flight = requestAnimationFrame(step)
+  }
+
   let closed = false
   function dispose() {
     if (closed) return
     closed = true
     observer.disconnect()
     cancelAnimationFrame(frame)
+    cancelAnimationFrame(flight)
     clearTimeout(sharpen)
     canvas.removeEventListener('webglcontextlost', lost)
     room.dispose()
@@ -83,5 +144,5 @@ export function mountStage(host: HTMLElement, onLost: () => void) {
   }
   canvas.addEventListener('webglcontextlost', lost)
   draw()
-  return { room, draw, dispose }
+  return { room, draw, fly, stop, dispose }
 }

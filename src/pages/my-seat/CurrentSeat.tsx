@@ -5,6 +5,7 @@ import { PATHS } from '@/app/routes'
 import { useServices } from '@/app/services'
 import type { CurrentUse } from '@/contracts'
 import { measureUsage, outingStatus } from '@/domain/session'
+import { isFree } from '@/domain/pricing'
 import { formatKstDate, formatKstTime, formatMinutes, formatWon } from '@/lib/format'
 import { Row } from '@/pages/booking/checkout'
 import { Button, ButtonLink } from '@/ui'
@@ -162,7 +163,7 @@ export function CurrentSeat({ current, command, onStart, onDone }: CurrentSeatPr
         <Row term="이용권">
           {funding.kind === 'mock-payment' ? (
             <>
-              1회 모의 결제
+              {isFree() ? '학교 자습실' : '1회 결제'}
               <span className="block text-sm font-normal text-muted">
                 좌석 요금 {formatWon(reservation.seatAmountWon)}
               </span>

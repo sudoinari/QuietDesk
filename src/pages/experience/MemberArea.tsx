@@ -69,12 +69,12 @@ export function MemberArea({ environment, ...sound }: Props) {
       ) : (
         <div className="mt-6 grid items-start gap-8 lg:grid-cols-2">
           <div id="measure" tabIndex={-1} className="min-w-0 scroll-mt-4">
-            <p className="mb-2 text-sm font-semibold text-brand-dark">실제 입력 · 내 마이크</p>
+            <p className="mb-2 text-sm font-semibold text-brand-dark">내 마이크 입력</p>
             <MicPanel environment={environment} />
           </div>
           {continuous.allowed && (
             <div className="min-w-0">
-              <p className="mb-2 text-sm font-semibold text-brand-dark">합성 예시 · 연속 재생</p>
+              <p className="mb-2 text-sm font-semibold text-brand-dark">연속 재생</p>
               <SoundPanel {...sound} />
             </div>
           )}

@@ -62,7 +62,7 @@ export function EntryPassSection({ memberId }: { memberId: MemberId }) {
     const result = await command.run(`redeem:${current.entry.code}`, () => entryCodes.redeem(current.entry.code))
     if (!result?.ok) return
     setIssued({ ...current, used: true })
-    notice.setNotice('가상 게이트에서 확인했어요. 실제 문은 열리지 않아요.')
+    notice.setNotice('출입 코드를 확인했어요.')
   }
 
   function content() {
@@ -121,7 +121,7 @@ export function EntryPassSection({ memberId }: { memberId: MemberId }) {
                   남은 시간 <strong className="text-lg">{left}초</strong> · 한 번만 쓸 수 있어요
                 </p>
                 <Button variant="secondary" disabled={command.busy} onClick={() => void redeem(shown)}>
-                  가상 게이트에서 확인
+                  출입 코드 확인
                 </Button>
                 <details className="mt-3">
                   <summary className="min-h-11 cursor-pointer py-2">QR에 든 내용 보기</summary>
@@ -146,7 +146,7 @@ export function EntryPassSection({ memberId }: { memberId: MemberId }) {
   }
 
   return (
-    <Section title="QR 출입증" summary="짧은 시간(예시 값)만 유효한 일회용 QR이에요. 시제품이라 실제 출입문은 제어하지 않아요.">
+    <Section title="QR 출입증" summary="짧은 시간만 유효한 일회용 QR이에요. 이 화면에서는 출입문을 제어하지 않아요.">
       <Feedback notice={notice} error={command.error ?? mine.error} onRetry={mine.error ? mine.reload : undefined} />
       {content()}
     </Section>

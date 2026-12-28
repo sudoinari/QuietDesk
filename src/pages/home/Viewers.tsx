@@ -62,7 +62,7 @@ export function SpaceViewer() {
         <RoomViewer selectedSeat={seat} occupancy={[]} speakerSeat={null} onSelect={setSeat} />
       </Suspense>
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <p className="mr-auto text-muted">가상 공간이에요. 빈자리는 좌석 예약에서 확인해 주세요.</p>
+        <p className="mr-auto text-muted">빈자리는 좌석 예약에서 확인해 주세요.</p>
         {seat && <ButtonLink to={`${PATHS.booking}?seatId=${seat}`}>{seat} 자리 예약하기</ButtonLink>}
       </div>
     </ErrorBoundary>

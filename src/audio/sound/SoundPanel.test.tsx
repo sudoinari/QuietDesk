@@ -49,7 +49,7 @@ describe('SoundPanel', () => {
     const { audio, view } = renderPanel(createDemoServices({ clock: createManualClock(START) }))
     expect(audio.contexts).toHaveLength(0)
     expect(screen.queryByRole('group', { name: '타이머' })).not.toBeInTheDocument()
-    expect(screen.getByRole('radio', { name: '빗소리(합성음)' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: '빗소리' })).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: '10초 미리듣기' }))
     expect(screen.getByRole('status')).toHaveTextContent('미리듣기 중')

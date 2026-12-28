@@ -106,14 +106,14 @@ describe('내 좌석', { timeout: 30_000 }, () => {
     await user.click(region('시간 연장').getByRole('button', { name: '30분 늘리기' }))
     expect(await region('시간 연장').findByText(/13:00/)).toBeVisible()
     expect(region('시간 연장').getByText('1,250원')).toBeVisible()
-    await user.click(region('시간 연장').getByRole('button', { name: '모의 결제하고 연장' }))
+    await user.click(region('시간 연장').getByRole('button', { name: '결제하고 연장' }))
     expect(await screen.findByText('13:00까지 연장했어요.')).toBeVisible()
 
     // 남은 130분은 150분으로 올려 1,250원이다.
     await user.click(screen.getByRole('button', { name: '스피커 추가' }))
     expect(await region('스피커 추가').findByText('2시간 30분')).toBeVisible()
     expect(region('스피커 추가').getByText('1,250원')).toBeVisible()
-    await user.click(region('스피커 추가').getByRole('button', { name: '모의 결제하고 추가' }))
+    await user.click(region('스피커 추가').getByRole('button', { name: '결제하고 추가' }))
     expect(await screen.findByText('대여 중 · 13:00까지')).toBeVisible()
 
     // 이동은 예약 화면의 지도에서 한다. 옮긴 결과가 이 화면에 그대로 이어진다.
@@ -142,9 +142,9 @@ describe('내 좌석', { timeout: 30_000 }, () => {
     await checkIn(user)
     await user.click(screen.getByRole('button', { name: '시간 연장' }))
     await user.click(await screen.findByRole('radio', { name: '실패' }))
-    await user.click(screen.getByRole('button', { name: '모의 결제하고 연장' }))
+    await user.click(screen.getByRole('button', { name: '결제하고 연장' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('모의 결제가 완료되지 않았어요.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('결제가 완료되지 않았어요.')
     expect((await currentUse(services))?.session.endsAt).toBe(START + 120 * MINUTE)
   })
 
@@ -170,9 +170,9 @@ describe('내 좌석', { timeout: 30_000 }, () => {
     await checkIn(user)
 
     await user.click(screen.getByRole('button', { name: '시간 연장' }))
-    await user.click(await screen.findByRole('button', { name: '모의 결제하고 연장' }))
+    await user.click(await screen.findByRole('button', { name: '결제하고 연장' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('연결이 끊겼어요.')
-    await user.click(await screen.findByRole('button', { name: '모의 결제하고 연장' }))
+    await user.click(await screen.findByRole('button', { name: '결제하고 연장' }))
 
     expect(await screen.findByText('12:30까지 연장했어요.')).toBeVisible()
     expect((await currentUse(services))?.session.endsAt).toBe(START + 150 * MINUTE)

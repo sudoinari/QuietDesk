@@ -59,12 +59,12 @@ describe('좌석 예약', () => {
     expect(summary()).toHaveTextContent('3,500원')
 
     await user.click(screen.getByRole('button', { name: '예약 확인' }))
-    const dialog = await screen.findByRole('dialog', { name: '모의 결제 확인' })
-    expect(dialog).toHaveTextContent('모의 결제')
+    const dialog = await screen.findByRole('dialog', { name: '결제 확인' })
+    expect(dialog).toHaveTextContent('결제')
     expect(dialog).toHaveTextContent('A01 · 일반석')
     expect(await reservationsOf(services)).toHaveLength(0)
 
-    await user.click(within(dialog).getByRole('button', { name: '모의 결제하고 예약' }))
+    await user.click(within(dialog).getByRole('button', { name: '결제하고 예약' }))
     expect(await screen.findByRole('heading', { name: 'A01 자리를 예약했어요' })).toHaveFocus()
     expect(await reservationsOf(services)).toHaveLength(1)
     expect(await paymentsOf(services)).toMatchObject([{ amountWon: 3_500, isMock: true }])
@@ -76,7 +76,7 @@ describe('좌석 예약', () => {
     open(services)
     const dialog = await openReview(user)
 
-    const confirm = within(dialog).getByRole('button', { name: '모의 결제하고 예약' })
+    const confirm = within(dialog).getByRole('button', { name: '결제하고 예약' })
     act(() => {
       fireEvent.click(confirm)
       fireEvent.click(confirm)
@@ -94,7 +94,7 @@ describe('좌석 예약', () => {
     const dialog = await openReview(user)
 
     await user.click(within(dialog).getByRole('radio', { name: '실패' }))
-    await user.click(within(dialog).getByRole('button', { name: '모의 결제하고 예약' }))
+    await user.click(within(dialog).getByRole('button', { name: '결제하고 예약' }))
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('좌석과 잔액은 바뀌지 않았어요')
     await user.click(within(dialog).getByRole('button', { name: '취소' }))
 
@@ -117,7 +117,7 @@ describe('좌석 예약', () => {
     }
     open(services)
     const dialog = await openReview(user)
-    const button = within(dialog).getByRole('button', { name: '모의 결제하고 예약' })
+    const button = within(dialog).getByRole('button', { name: '결제하고 예약' })
 
     await user.click(button)
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('다시 눌러도 한 번만 예약돼요')
@@ -152,7 +152,7 @@ describe('좌석 예약', () => {
     services.reservations.confirm = async () => fail('seat-taken', '방금 다른 이용이 잡힌 자리예요. 다른 자리를 골라 주세요.')
     open(services)
     const dialog = await openReview(user)
-    await user.click(within(dialog).getByRole('button', { name: '모의 결제하고 예약' }))
+    await user.click(within(dialog).getByRole('button', { name: '결제하고 예약' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('방금 다른 이용이 잡힌 자리예요')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -185,7 +185,7 @@ describe('좌석 예약', () => {
 
     const dialog = await screen.findByRole('dialog', { name: '이용권 사용 확인' })
     expect(within(dialog).queryByRole('radio')).not.toBeInTheDocument()
-    expect(dialog).not.toHaveTextContent('모의 결제')
+    expect(dialog).not.toHaveTextContent('결제')
     await user.click(within(dialog).getByRole('button', { name: '이용권 사용하고 예약' }))
 
     await screen.findByRole('heading', { name: 'A01 자리를 예약했어요' })
@@ -202,11 +202,11 @@ describe('좌석 예약', () => {
     await user.click(await seat('A01'))
     await user.click(screen.getByRole('checkbox', { name: /스피커 빌리기/ }))
     await user.click(screen.getByRole('button', { name: '예약 확인' }))
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: '모의 결제하고 예약' }))
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: '결제하고 예약' }))
 
     // 2시간 스피커 요금은 1,000원이다.
     const done = await screen.findByRole('region', { name: 'A01 자리를 예약했어요' })
-    expect(done).toHaveTextContent('이용권 사용 · 스피커 모의 결제 1,000원')
+    expect(done).toHaveTextContent('이용권 사용 · 스피커 결제 1,000원')
     expect(await paymentsOf(services)).toMatchObject([{ amountWon: 1_000 }])
   })
 
@@ -311,7 +311,7 @@ it('연결이 끊기면 알리고 예약을 보내지 않으며, 이어진 뒤�
   setConnection('offline')
   expect(screen.getByText('서버 모드 · 연결이 끊겨 예약을 확정할 수 없어요')).toBeInTheDocument()
 
-  const button = within(dialog).getByRole('button', { name: '모의 결제하고 예약' })
+  const button = within(dialog).getByRole('button', { name: '결제하고 예약' })
   // 여러 번 눌러도 끊겨 있는 동안은 보내지 않는다.
   for (let count = 0; count < 2; count += 1) {
     await user.click(button)
@@ -406,7 +406,7 @@ it('승인 직전에 금액이 바뀌면 새 금액을 보여 주고 바로 결�
     value: { minutes: 120, seatAmountWon: 4_000, speakerAmountWon: 0, totalWon: 4_000 },
   })
 
-  await user.click(within(dialog).getByRole('button', { name: '모의 결제하고 예약' }))
+  await user.click(within(dialog).getByRole('button', { name: '결제하고 예약' }))
   expect(await within(dialog).findByRole('alert')).toHaveTextContent('요금이 바뀌었어요')
   expect(dialog).toHaveTextContent('4,000원')
   expect(confirmCalls).toBe(0)

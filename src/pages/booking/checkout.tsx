@@ -47,7 +47,7 @@ export function Dialog({ title, busy, onClose, children }: { title: string; busy
 
 export function MockBadge() {
   return (
-    <p className="mt-3 inline-block rounded-md border border-brand px-2.5 py-1 text-sm font-bold text-brand-dark">모의 결제</p>
+    <p className="mt-3 inline-block rounded-md border border-brand px-2.5 py-1 text-sm font-bold text-brand-dark">결제</p>
   )
 }
 
@@ -65,7 +65,7 @@ export function PaymentChoice({ value, onChange, disabled }: { value: MockPaymen
   const name = useId()
   return (
     <fieldset disabled={disabled} className="mt-4">
-      <legend className="font-semibold">모의 결제 결과</legend>
+      <legend className="font-semibold">결제 결과</legend>
       <div className="flex gap-6">
         {(['approve', 'fail'] as const).map((outcome) => (
           <label key={outcome} className="flex min-h-11 items-center gap-2">
@@ -74,7 +74,6 @@ export function PaymentChoice({ value, onChange, disabled }: { value: MockPaymen
           </label>
         ))}
       </div>
-      <p className="text-sm text-muted">실제 돈은 나가지 않고 카드 정보를 받지 않아요. 요금은 예시 값이에요.</p>
     </fieldset>
   )
 }

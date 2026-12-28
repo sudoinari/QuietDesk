@@ -7,11 +7,18 @@ export type RoomView = 'overview' | StandingView['id'] | SeatId
 /** 전체 보기는 번호를 누를 수 있게 크게, 앉은 화면은 멀미가 나지 않게 조금만 확대한다. */
 const MAX_ZOOM = { overview: 5, seated: 2 }
 
+// 먼저 수직으로 떠올라 칸막이를 넘고, 도착할 때도 의자 바로 위에서 내려온다.
+export function flightPath(from: T.Vector3, to: T.Vector3) {
+  const above = (point: T.Vector3) => point.clone().setY(Math.max(ROOM.height - .1, point.y))
+  return new T.CubicBezierCurve3(from, above(from), above(to), to)
+}
+
 // 화면에 방의 여덟 꼭짓점이 들어오도록 필요한 카메라 거리를 계산한다.
 function fitRoom(camera: T.PerspectiveCamera, aspect: number) {
   const { width, depth, height } = ROOM
   const center = new T.Vector3(width / 2, height / 2, depth / 2)
-  camera.rotation.set(-Math.PI * .357, 0, 0)
+  // 입구 왼편 위에서 긴 책상 줄과 창문을 함께 내려다본다.
+  camera.rotation.set(-Math.PI * .31, -.4, 0, 'YXZ')
   const inverse = camera.quaternion.clone().invert()
   const slope = Math.tan(T.MathUtils.degToRad(camera.fov / 2))
   let distance = 0
@@ -23,6 +30,9 @@ function fitRoom(camera: T.PerspectiveCamera, aspect: number) {
       }
     }
   }
+  // 남쪽 벽 바깥으로 열린 문 끝도 화면에 담는다.
+  const door = new T.Vector3(4.2, 0, depth + 1.32).sub(center).applyQuaternion(inverse)
+  distance = Math.max(distance, door.z + 1.035 * Math.max(Math.abs(door.x) / aspect, Math.abs(door.y)) / slope)
   camera.position.set(0, 0, distance).applyQuaternion(camera.quaternion).add(center)
   // 가까운 한계를 방 바로 앞까지 당겨 멀리 있는 얇은 부품이 깜빡이지 않게 한다.
   camera.near = Math.max(1, distance - 14)
@@ -87,8 +97,8 @@ export function roomCamera() {
   function look(yawDelta: number, pitchDelta: number) {
     if (view === 'overview') return
     const limits = isSeatId(view) ? seatLayout(view).camera.limits : null
-    offset += yawDelta
-    if (limits) offset = T.MathUtils.clamp(offset, -limits.maxYawOffset, limits.maxYawOffset)
+    // 좌우는 한 바퀴를 다 돌 수 있다. 위아래만 고개를 움직일 수 있는 범위로 막는다.
+    offset = (offset + yawDelta) % (Math.PI * 2)
     pitch = T.MathUtils.clamp(pitch + pitchDelta, limits?.minPitch ?? -1.48, limits?.maxPitch ?? 1.48)
     update()
   }

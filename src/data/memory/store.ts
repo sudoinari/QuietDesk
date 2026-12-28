@@ -45,6 +45,8 @@ export interface MemoryStore {
     run: (tx: Transaction) => Result<T>,
     audioStop?: AudioStopReason,
   ): Result<T>
+  /** 구글 계정처럼 처음 온 회원을 더한다. */
+  addMember(member: DemoState['members'][number]): void
   setSignedIn(memberId: string | null): void
   subscribe(listener: (event: ChangeEvent) => void): Unsubscribe
 }
@@ -160,6 +162,11 @@ export function createMemoryStore(options: {
       if (key !== null) draft.processed = { ...draft.processed, [key]: result.value }
       commit(draft, audioStop ?? null)
       return result
+    },
+
+    addMember(member) {
+      catchUp()
+      commit({ ...state, members: [...state.members, member] }, null)
     },
 
     setSignedIn(memberId) {

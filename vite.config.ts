@@ -18,6 +18,8 @@ export default defineConfig({
   // 음파 계산용 Web Worker도 ES 모듈로 묶는다.
   worker: { format: 'es' },
   test: {
+    // 시험에서는 구글 로그인을 끄고 데모 계정으로 확인한다.
+    env: { VITE_GOOGLE_CLIENT_ID: '' },
     // 파일 이름으로 실행 환경을 나눈다.
     // *.test.ts  : 계산, 규칙, DB 테스트 (Node)
     // *.test.tsx : 화면 테스트 (가짜 브라우저 jsdom)

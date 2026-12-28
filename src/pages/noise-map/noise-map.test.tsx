@@ -51,7 +51,7 @@ function renderNoiseMap(services: AppServices, initialEntry = '/noise-map') {
 }
 
 async function confirmSameDevice(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByText('같은 기기 실측 고르기'))
+  await user.click(await screen.findByText('같은 기기의 기록 고르기'))
   await user.click(screen.getByRole('button', { name: /같은 기기로 확인하고 비교/ }))
 }
 
@@ -79,19 +79,19 @@ describe('소음 지도 화면', () => {
     }
     renderNoiseMap(services)
 
-    const measuredMap = await screen.findByRole('region', { name: '실측 좌석 지도' })
+    const measuredMap = await screen.findByRole('region', { name: '좌석별 측정 기록' })
     expect(within(measuredMap).getByRole('button', { name: /^A01 / })).toHaveAttribute('data-tone', 'latest')
     expect(within(measuredMap).getByRole('button', { name: /^F01 / })).toHaveAttribute('data-tone', 'empty')
 
-    await user.click(screen.getByRole('button', { name: '합성 예시' }))
-    expect(await screen.findByText('화면 확인용 예시 값이에요. 좌석 추천에는 쓰지 않아요.')).toBeInTheDocument()
-    const exampleMap = screen.getByRole('region', { name: '합성 예시 좌석 지도' })
+    await user.click(screen.getByRole('button', { name: '참고 자료' }))
+    expect(await screen.findByText('좌석 추천에는 쓰지 않아요.')).toBeInTheDocument()
+    const exampleMap = screen.getByRole('region', { name: '좌석별 참고 자료' })
     expect(within(exampleMap).getByRole('button', { name: /^F01 / })).toHaveAttribute('data-tone', 'example')
     expect(within(exampleMap).getByRole('button', { name: /^A01 / })).toHaveAttribute('data-tone', 'empty')
     expect(screen.queryByRole('region', { name: '좌석 추천' })).not.toBeInTheDocument()
     // 예시 층에는 실제 예약 상태를 섞지 않고, 한 건의 값을 평균이라고 쓰지 않는다.
     const detail = within(screen.getByRole('region', { name: '선택 좌석' }))
-    expect(detail.getByText('합성 예시 · 최근 한 건 -60.0 dBFS')).toBeInTheDocument()
+    expect(detail.getByText('참고 자료 · 최근 한 건 -60.0 dBFS')).toBeInTheDocument()
     expect(detail.queryByText(/빈자리|시간 겹침/)).not.toBeInTheDocument()
   })
 

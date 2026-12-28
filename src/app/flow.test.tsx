@@ -82,7 +82,7 @@ describe('처음부터 끝까지', { timeout: 60_000 }, () => {
     await click('link', '좌석 예약하기')
     await user.click(await seat('A01'))
     await click('button', '예약 확인')
-    await click('button', '모의 결제하고 예약')
+    await click('button', '결제하고 예약')
     await main.findByRole('heading', { name: 'A01 자리를 예약했어요' })
 
     // 입실
@@ -94,7 +94,7 @@ describe('처음부터 끝까지', { timeout: 60_000 }, () => {
     await click('link', '소음 제어 체험')
     await click('link', '스피커 추가 신청')
     expect(await main.findByRole('region', { name: '스피커 추가' })).toBeInTheDocument()
-    await click('button', '모의 결제하고 추가')
+    await click('button', '결제하고 추가')
 
     // 분석. 가짜 마이크에 500Hz 소리를 1초 넣는다.
     await click('button', '마이크 연결')
@@ -138,7 +138,7 @@ describe('처음부터 끝까지', { timeout: 60_000 }, () => {
 
     // 연장과 퇴실
     await click('button', '시간 연장')
-    await click('button', '모의 결제하고 연장')
+    await click('button', '결제하고 연장')
     await main.findByText('12:30까지 연장했어요.')
     expect(main.getByText('대여 중 · 12:30까지')).toBeVisible()
     await click('button', '퇴실')

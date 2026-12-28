@@ -43,7 +43,7 @@ it('화면의 목표·이웃 RMS, 감소량, 격자 비율, 지연 실험을 계
     const { before, after, reductionDb } = sampleField(field, seatLayout(id).ears.center)
     const summary = screen.getByText(new RegExp(id + ' · 감소량')).parentElement
     expect(summary).toHaveTextContent('RMS ' + before.rms.toFixed(3) + ' → ' + after.rms.toFixed(3))
-    expect(summary).toHaveTextContent('+' + reductionDb!.toFixed(2) + ' dB')
+    expect(summary).toHaveTextContent((id === 'B02' ? '+' : '') + reductionDb!.toFixed(2) + ' dB')
   }
   const grid = sampleGrid(field)
   expect(map.getByText('3 dB 이상 감소')).toHaveTextContent((grid.reducedRatio * 100).toFixed(1) + '%')

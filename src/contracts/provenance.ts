@@ -7,9 +7,9 @@ export type DataSource =
 
 /** 화면에 표시할 이름. 다른 말로 바꿔 쓰지 않는다. */
 export const DATA_SOURCE_LABEL: Readonly<Record<DataSource, string>> = {
-  measured: '실측',
-  synthetic: '합성 예시',
-  simulated: '시뮬레이션',
+  measured: '측정 기록',
+  synthetic: '참고 자료',
+  simulated: '계산 결과',
 }
 
 /** 출처를 함께 들고 다니는 값. 함수가 특정 출처만 받게 하려면 S를 좁힌다. */

@@ -17,18 +17,43 @@ const MIN_STORY_HEIGHT = 560
 
 type Viewer = ReturnType<typeof mountSpeaker>
 
+/** 화면을 내리면 차례로 설명하는 부품. 소리를 받아서 내보내기까지의 순서다. */
+const TOUR: readonly { readonly id: SpeakerPartId; readonly lead: string }[] = [
+  { id: 'microphone', lead: '1. 주변 소리를 받아요' },
+  { id: 'board', lead: '2. 받은 소리를 계산해 뒤집어요' },
+  { id: 'driverL', lead: '3. 뒤집은 소리를 내보내요' },
+  { id: 'chamberL', lead: '4. 뒤쪽 공기 공간이 소리를 받쳐요' },
+  { id: 'radiatorL', lead: '5. 낮은 소리를 보태요' },
+  { id: 'battery', lead: '6. 전지가 전기 에너지를 공급해요' },
+]
+/** 모형이 이만큼 벌어진 뒤부터 부품을 하나씩 짚는다. */
+const TOUR_FROM = 0.25
+
 /** 움직임 줄이기를 켰거나 화면이 낮으면 연출 없이 버튼으로만 본다. */
 function canTellStory() {
   return !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches && window.innerHeight >= MIN_STORY_HEIGHT
 }
 
-/** 구간을 얼마나 지나왔는지(0~1)를 분해율(0~1)로 바꾼다. 처음과 끝에는 잠깐 멈춰 있다. */
-function scrollFraction(track: HTMLElement, pinned: HTMLElement) {
+/** 연출에 쓰는 스크롤 길이(화면 높이의 몇 배). experience.css의 300svh와 맞춘다. */
+const STORY_SCREENS = 3
+const clamp01 = (value: number) => Math.min(1, Math.max(0, value))
+
+/** 연출 구간을 얼마나 지나왔는지(0~1). 넓은 화면에서는 옆 칸 때문에 구간이 길어져 길이를 제한한다. */
+function scrollProgress(track: HTMLElement, pinned: HTMLElement) {
   const box = track.getBoundingClientRect()
-  const distance = box.height - pinned.offsetHeight
-  if (distance <= 0) return 0
-  const progress = -box.top / distance
-  return Math.min(1, Math.max(0, (progress - 0.1) / 0.7))
+  const distance = Math.min(box.height - pinned.offsetHeight, window.innerHeight * STORY_SCREENS)
+  return distance <= 0 ? 0 : clamp01(-box.top / distance)
+}
+
+/** 지나온 정도를 분해율(0~1)로 바꾼다. 분해한 뒤에는 작아지기 전에 다시 합친다. */
+function explodeAt(progress: number) {
+  return progress <= 0.82 ? clamp01((progress - 0.1) / 0.7) : clamp01(1 - (progress - 0.82) / 0.1)
+}
+
+/** 0이면 넓은 소개 화면, 1이면 원래 자리(왼쪽 칸). */
+function dockAt(progress: number) {
+  const x = clamp01((progress - 0.86) / 0.14)
+  return x * x * (3 - 2 * x)
 }
 
 export function SpeakerStory() {
@@ -47,6 +72,13 @@ export function SpeakerStory() {
   const story = motion && load === 'ready'
   // 직접 고른 뒤에는 스크롤이 화면을 바꾸지 않는다.
   const [manual, setManual] = useState(false)
+  const [step, setStep] = useState(-1)
+  const [docked, setDocked] = useState(false)
+  const tour = story && !manual && step >= 0 ? TOUR[step] : null
+  const tourPart = tour && speakerParts.find((item) => item.id === tour.id)
+  useEffect(() => {
+    viewerRef.current?.highlight?.(tour?.id ?? null)
+  }, [tour?.id])
 
   // 화면 회전이나 접근성 설정 변경도 새로고침 없이 반영한다.
   useEffect(() => {
@@ -92,6 +124,32 @@ export function SpeakerStory() {
     }
   }, [])
 
+  // 소개 화면이 원래 자리로 줄어드는 정도. 직접 보기를 고른 뒤에도 스크롤을 따라간다.
+  useEffect(() => {
+    const track = trackRef.current
+    const pinned = pinnedRef.current
+    if (!story || !track || !pinned) return undefined
+    let pending = 0
+    const apply = () => {
+      pending = 0
+      const dock = dockAt(scrollProgress(track, pinned))
+      track.parentElement?.style.setProperty('--dock', dock.toFixed(3))
+      setDocked(dock > 0.5)
+    }
+    const onScroll = () => {
+      pending ||= requestAnimationFrame(apply)
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    onScroll()
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+      cancelAnimationFrame(pending)
+      track.parentElement?.style.removeProperty('--dock')
+    }
+  }, [story])
+
   useEffect(() => {
     const track = trackRef.current
     const pinned = pinnedRef.current
@@ -100,12 +158,13 @@ export function SpeakerStory() {
     let pending = 0
     const apply = () => {
       pending = 0
-      const next = scrollFraction(track, pinned)
+      const next = explodeAt(scrollProgress(track, pinned))
       if (next === last) return
       last = next
       const nextView = next === 0 ? 'exterior' : 'exploded'
       viewerRef.current?.setView(nextView, next)
       setView(nextView)
+      setStep(next < TOUR_FROM ? -1 : Math.min(TOUR.length - 1, Math.floor(((next - TOUR_FROM) / (1 - TOUR_FROM)) * TOUR.length)))
     }
     const onScroll = () => {
       pending ||= requestAnimationFrame(apply)
@@ -137,7 +196,7 @@ export function SpeakerStory() {
     const track = trackRef.current
     const pinned = pinnedRef.current
     if (!track || !pinned) return
-    const fraction = scrollFraction(track, pinned)
+    const fraction = explodeAt(scrollProgress(track, pinned))
     const next = fraction === 0 ? 'exterior' : 'exploded'
     viewerRef.current?.select(null)
     viewerRef.current?.setView(next, fraction)
@@ -147,7 +206,7 @@ export function SpeakerStory() {
   }
 
   return (
-    <section ref={trackRef} aria-labelledby={headingId} className="exp-story" data-scroll={story}>
+    <section ref={trackRef} aria-labelledby={headingId} className="exp-story" data-scroll={story} data-stage={story && !docked ? 'full' : 'docked'}>
       <div ref={pinnedRef} className="exp-pin">
         <div className="exp-toolbar">
           <h2 id={headingId} className="exp-title">QuietDesk 스피커<span className="sr-only"> 구조</span></h2>
@@ -167,6 +226,16 @@ export function SpeakerStory() {
             <p role="status" className="absolute inset-0 grid place-items-center text-white">3D 모형을 불러오고 있어요.</p>
           )}
           <div ref={hostRef} className={failed ? 'hidden' : 'exp-viewer'} />
+          {tour && tourPart && (
+            <div key={tour.id} className="exp-tour" aria-live="polite">
+              <p className="exp-tour-lead">{tour.lead}</p>
+              <p className="exp-tour-name">{tourPart.name}</p>
+              <p>{tourPart.role}</p>
+              <p aria-hidden="true" className="exp-tour-dots">
+                {TOUR.map((item, i) => <i key={item.id} data-on={i <= step} />)}
+              </p>
+            </div>
+          )}
         </div>
         {failed ? (
           <p role="alert">3D를 열 수 없어 부품 설명을 펼쳤어요.</p>

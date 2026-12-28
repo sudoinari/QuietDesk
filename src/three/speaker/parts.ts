@@ -1,7 +1,7 @@
 // 단위는 mm다. 본체 중심에서 오른쪽이 x, 위가 y, 정면이 z의 양의 방향이다.
 export type XYZ = readonly [number, number, number]
 export type SpeakerView = 'exterior' | 'section' | 'exploded'
-export const speakerLabel = 'QuietDesk 스피커 개념 모형 · 치수는 예시 값'
+export const speakerLabel = 'QuietDesk 스피커 개념 모형'
 
 // 부품을 골랐을 때 카메라가 바라보는 방향이다. [좌우 각도, 위아래 각도], 라디안.
 type Look = readonly [number, number]

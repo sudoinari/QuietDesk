@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import type { AppError, MockPaymentOutcome, Won } from '@/contracts'
+import { isFree } from '@/domain/pricing'
 import { formatWon } from '@/lib/format'
 import { Button } from '@/ui'
 
@@ -87,13 +88,13 @@ export function MockPayConfirm({ title, detail, amountWon, busy, error, onPay, o
 
   return (
     <div role="group" aria-labelledby={titleId} className="mt-5 max-w-xl rounded-xl bg-wood p-5">
-      <p className="text-sm font-semibold">모의 결제</p>
+      <p className="text-sm font-semibold">{isFree() ? '신청 확인' : '결제'}</p>
       <h3 id={titleId} ref={titleRef} tabIndex={-1} className="mt-1 text-xl font-bold">
         {title}
       </h3>
       <p className="mt-1">{detail}</p>
       <p className="mt-3 text-3xl font-bold">{formatWon(amountWon)}</p>
-      <p className="text-sm">예시 요금이에요. 실제 돈은 나가지 않고 카드 정보를 받지 않아요.</p>
+      <p className="text-sm">{isFree() ? '학교 자습실이라 요금이 없어요.' : '카드 정보를 받지 않아요.'}</p>
       {error && (
         <p role="alert" className="mt-3 font-semibold text-danger">
           {error.message}
@@ -101,10 +102,10 @@ export function MockPayConfirm({ title, detail, amountWon, busy, error, onPay, o
       )}
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <Button disabled={busy} onClick={() => onPay('approve')}>
-          모의 결제 승인
+          {isFree() ? '신청하기' : '결제 승인'}
         </Button>
-        <Button variant="secondary" disabled={busy} onClick={() => onPay('fail')}>
-          결제 실패 시험
+        <Button hidden={isFree()} variant="secondary" disabled={busy} onClick={() => onPay('fail')}>
+          결제 실패
         </Button>
         <Button variant="plain" disabled={busy} onClick={onCancel}>
           취소

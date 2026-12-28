@@ -9,8 +9,7 @@ import { createFakeAudio } from '@/audio/sound/fakeAudio'
 import { createManualClock, fail, type AppServices } from '@/contracts'
 import { createDemoServices } from '@/data/createServices'
 import { sine } from '@/domain/signal/testSignals'
-import safetySources from '../../../docs/research/safety-sources.md?raw'
-import { SAFETY_NOTE, SOURCES } from './content'
+import { SAFETY_NOTE } from './content'
 import ExperiencePage from './index'
 import { describeChange } from './WaveLab'
 
@@ -72,22 +71,12 @@ async function checkedInMember(withSpeaker = true) {
 const memberArea = () => screen.getByRole('region', { name: '입실 회원 기능' })
 
 describe('누구나 보는 영역', () => {
-  it('설명 바로 아래에 정해진 문장과 출처가 있고, 출처는 조사 파일의 확인 가능한 링크만 쓴다', () => {
+  it('설명 바로 아래에 정해진 안전 문장이 있고 바깥 링크는 없다', () => {
     renderPage()
     const intro = screen.getByRole('region', { name: 'QuietDesk 스피커' })
     const note = within(intro).getByText(SAFETY_NOTE)
     expect(note.previousElementSibling).toHaveTextContent('QuietDesk')
-    const list = within(intro).getByRole('list', { name: '출처' })
-    expect(note.nextElementSibling).toBe(list)
-    expect(within(list).getAllByRole('link').map((link) => link.textContent)).toEqual([
-      'WHO·ITU (H.870)', '환경부', '질병관리청', '한국소비자원', '삼성전자', '애플', '보스', '소니', '퀄컴',
-    ])
-    for (const { href } of SOURCES) {
-      const at = safetySources.indexOf(`(${href})`)
-      expect(at, href).toBeGreaterThan(-1)
-      // 링크 바로 뒤에 '자동 확인 막힘' 표시가 없어야 한다.
-      expect(safetySources.slice(at + href.length + 2).startsWith(' (자동 확인 막힘'), href).toBe(false)
-    }
+    expect(within(intro).queryAllByRole('link')).toHaveLength(0)
   })
 
   it('처음은 75이고, 연령 버튼 5개 모두 재생 중에도 목표와 최대 진폭을 바꾼다', () => {
@@ -126,9 +115,11 @@ describe('누구나 보는 영역', () => {
 
   it('파형마다 출처를 적고, 위상이 어긋나면 커진다고 알린다', () => {
     renderPage()
-    expect(screen.getByRole('img', { name: '원본 파형, 합성 예시' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: '원본 파형, 참고 자료' })).toBeInTheDocument()
     expect(screen.getByRole('img', { name: '역위상 파형, 이론 계산' })).toBeInTheDocument()
     expect(screen.getByRole('img', { name: '합성(원본 + 역위상) 파형, 이론 계산' })).toBeInTheDocument()
+    // 아래 수치는 사인파 하나로 확인한다.
+    fireEvent.click(screen.getByRole('button', { name: '일정한 사인파' }))
     fireEvent.change(screen.getByRole('slider', { name: '지연' }), { target: { value: '0' } })
     expect(screen.getByText(/남는 소리가 없어요/)).toBeInTheDocument()
     fireEvent.change(screen.getByRole('slider', { name: '위상 오차' }), { target: { value: '180' } })
@@ -190,7 +181,7 @@ describe('누구나 보는 영역', () => {
     renderPage()
     expect(await screen.findByRole('alert')).toHaveTextContent('부품 설명')
     expect(screen.getByText('두 전지로 전원을 공급한다.')).toBeVisible()
-    expect(screen.getByRole('img', { name: '원본 파형, 합성 예시' })).toBeVisible()
+    expect(screen.getByRole('img', { name: '원본 파형, 참고 자료' })).toBeVisible()
   })
 })
 
@@ -281,7 +272,7 @@ describe('측정 동의와 자원 해제', () => {
     // 가짜 마이크에 1초 분량을 넣는다. 실제 장치나 계정은 쓰지 않는다.
     act(() => mic.emit(sine({ hz: 500, amplitude: 0.5, seconds: 1, rate: 8000 })))
     expect(await area.findByRole('img', { name: '입력 파형' })).toBeVisible()
-    expect(area.getByText(/실제 입력/)).toBeVisible()
+    expect(area.getByText(/내 마이크 입력/)).toBeVisible()
     fireEvent.click(area.getByRole('button', { name: '측정 중지' }))
     fireEvent.change(area.getByRole('combobox'), { target: { value: '노트북 내장 마이크' } })
     const submit = area.getByRole('button', { name: '요약 저장' })

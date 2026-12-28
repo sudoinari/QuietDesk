@@ -11,7 +11,7 @@ export function SignedOut({ message }: { message: string }) {
     <div className="mt-6">
       <p className="text-lg">{message}</p>
       <p className="mt-2 mb-5 text-muted">
-        {mode === 'demo' ? '데모의 합성 계정을 골라 쓸 수 있어요.' : '이메일로 가입하거나 로그인할 수 있어요.'}
+        {mode === 'demo' ? '계정을 골라 쓸 수 있어요.' : '이메일로 가입하거나 로그인할 수 있어요.'}
       </p>
       <ButtonLink to={authLink}>계정 열기</ButtonLink>
     </div>

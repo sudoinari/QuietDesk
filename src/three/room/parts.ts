@@ -12,7 +12,7 @@ export const wall = '#f3ece0'
 
 // soft: 모서리를 미터 단위로 둥글린 상자, back: 휜 등받이, panel: 한쪽 위만 둥근 판, blade: 잎, plane: 얇은 판
 export type Shape = 'box' | 'soft' | 'cushion' | 'back' | 'panel' | 'cylinder' | 'pot' | 'blade' | 'plane'
-export type Finish = 'matte' | 'coat' | 'wood' | 'fabric' | 'plaster' | 'stone' | 'metal' | 'light' | 'glass' | 'shade' | 'glow' | 'leaf'
+export type Finish = 'matte' | 'coat' | 'wood' | 'fabric' | 'plaster' | 'stone' | 'acoustic' | 'metal' | 'light' | 'glass' | 'shade' | 'glow' | 'leaf'
 
 export interface Part {
   readonly shape: Shape

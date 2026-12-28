@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { OPENINGS } from '@/domain/seats'
+import { OPENINGS, ROOM } from '@/domain/seats'
+import { CURTAIN_GATHER, WINDOW_COLUMNS, WINDOW_TRANSOM } from './architecture'
 import { lettering, type Finish, type Part, type Parts, type Shape } from './parts'
 
 // ── 1. 무늬 ─────────────────────────────────────
@@ -21,9 +22,11 @@ function noise(x: number, y: number, px: number, py: number, seed: number) {
   return top + (low - top) * sy
 }
 
-// 세 겹의 그림: 원목 결, 짠 천, 회벽. 빨강·초록·파랑은 색에 곱하고 네 번째 값은 표면 높이다.
+// 표면 무늬는 원목 결, 짠 천, 회벽, 천장 흡음판을 한 장에 쌓는다.
+// 빨강·초록·파랑은 색에 곱하고 네 번째 값은 표면 높이다.
 function grain(n: number) {
-  const data = new Uint8Array(n * n * 4 * 3)
+  const layers = 4
+  const data = new Uint8Array(n * n * 4 * layers)
   const put = (layer: number, x: number, y: number, r: number, g: number, b: number, height: number) => {
     data.set([r, g, b, height].map(v => 255 * Math.min(1, Math.max(0, v))), ((layer * n + y) * n + x) * 4)
   }
@@ -48,9 +51,20 @@ function grain(n: number) {
       const cloud = noise(u * 5, v * 5, 5, 5, 7) * .6 + noise(u * 60, v * 60, 60, 60, 8) * .4
       const lime = .95 + .05 * cloud
       put(2, x, y, lime, lime, lime, cloud)
+      // 흡음판에는 얇은 구멍이 불규칙한 방향으로 나 있다.
+      const tileX = u * 32, tileY = v * 32
+      const seed = (Math.floor(tileX) * 227 + Math.floor(tileY) * 85) & 1023
+      const wx = tileX % 1 - (.26 + table[seed] * .48)
+      const wy = tileY % 1 - (.26 + table[seed + 1024] * .48)
+      const skew = table[seed + 2048] * 2.2 - 1.1
+      const hole = table[seed + 3072] > .38
+        ? Math.max(0, 1 - Math.hypot(wx * 4, (wy + wx * skew) * 10))
+        : 0
+      const mineral = .98 - hole * .77 + .02 * cloud
+      put(3, x, y, mineral, mineral, mineral, .52 - hole * .24)
     }
   }
-  const map = new T.DataArrayTexture(data, n, n, 3)
+  const map = new T.DataArrayTexture(data, n, n, layers)
   map.wrapS = map.wrapT = T.RepeatWrapping
   map.minFilter = T.LinearMipmapLinearFilter
   map.magFilter = T.LinearFilter
@@ -91,7 +105,7 @@ function softBox(segments: number) {
   return box
 }
 
-// 일반석 옆판은 앉은 사람 쪽(-x) 위 모서리만 큰 원호로 깎는다.
+// 독서실 책상 옆판은 앉은 사람 쪽(-x) 위 모서리만 큰 원호로 깎는다.
 function sidePanel() {
   const edge = new T.Shape()
   edge.moveTo(-.5, -.5)
@@ -151,38 +165,43 @@ function shapes(): Record<Shape, T.BufferGeometry> {
 
 // ── 3. 재질 ─────────────────────────────────────
 
-// [거칠기, 금속성, 무늬]. 무늬 0은 민무늬, 1 원목, 2 천, 3 회벽, 4 스스로 빛남.
+// [거칠기, 금속성, 무늬]. 무늬 0은 민무늬, 1 원목, 2 천, 3 회벽, 4 스스로 빛남, 5 흡음판이다.
 const surfaces: Record<Finish, readonly [number, number, number]> = {
   matte: [.78, 0, 0], coat: [.42, .1, 0], wood: [.5, 0, 1], fabric: [.96, 0, 2], plaster: [.92, 0, 3], stone: [.3, 0, 3],
-  metal: [.3, .85, 0], light: [1, 0, 4], glass: [.06, 0, 0], shade: [0, 0, 0], glow: [1, 0, 0], leaf: [1, 0, 0],
+  acoustic: [.94, 0, 5], metal: [.3, .85, 0], light: [1, 0, 4], glass: [.06, 0, 0], shade: [0, 0, 0], glow: [1, 0, 0], leaf: [1, 0, 0],
 }
 
-// 광택 있는 면에 비칠 방의 모습. 환경 그림을 여러 번 읽는 대신 바닥, 벽, 천장 등, 북쪽 창을 짧은 식으로 나타낸다.
+// 광택 있는 면에 비칠 바닥, 벽, 천장 등과 오른쪽 창을 짧은 식으로 나타낸다.
 const reflection = `
   vec3 roomReflection(vec3 r, float rough) {
     vec3 color = mix(vec3(0.34, 0.25, 0.17), vec3(0.62, 0.57, 0.5), smoothstep(-0.5 - rough, 0.1 + rough, r.y));
-    color += vec3(0.95, 1.0, 1.05) * 1.3 * smoothstep(0.62 - rough * 0.8, 0.86 + rough * 0.4, -r.z) * (1.0 - 0.6 * rough);
-    float strip = smoothstep(0.8, 0.97, cos(r.x / max(r.y, 0.05) * 5.0)) * smoothstep(0.25, 0.45, r.y);
+    color += vec3(0.95, 1.0, 1.05) * 1.3 * smoothstep(0.62 - rough * 0.8, 0.86 + rough * 0.4, r.x) * (1.0 - 0.6 * rough);
+    float strip = smoothstep(0.8, 0.97, cos(r.x / max(r.y, 0.05) * 5.0) * cos(r.z / max(r.y, 0.05) * 3.0)) * smoothstep(0.25, 0.45, r.y);
     return color + vec3(1.0, 0.93, 0.82) * 1.6 * strip * (1.0 - smoothstep(0.1, 0.5, rough));
   }`
 
-// 창으로 드는 햇빛. 바닥의 점에서 해 쪽으로 선을 그어 북쪽 벽과 만나는 곳이 창 안이면 햇빛이 닿는다.
-// 해를 꽤 높게 두어 빛이 창가 통로까지만 들어온다. 앞의 가구가 만드는 그림자는 계산하지 않는다.
-const opening = OPENINGS.find(item => item.kind === 'window')!.box
+// 해를 향한 선이 동쪽 벽을 지나는 지점에서 커튼과 두 단 창틀의 그림자를 구한다.
+const windowBounds = OPENINGS.filter(item => item.kind === 'window').map(({ box }) =>
+  `vec4(${[box.minZ, box.maxZ, box.minY, box.maxY].map(n => n.toFixed(3)).join(', ')})`)
 const daylight = `
+  float windowLight(vec2 hit, float blur, vec4 hole) {
+    vec2 low = hole.xz + vec2(${CURTAIN_GATHER.toFixed(3)}, .075);
+    vec2 high = hole.yw - vec2(${CURTAIN_GATHER.toFixed(3)}, .065);
+    vec2 a = smoothstep(low - blur, low + blur, hit);
+    vec2 b = 1.0 - smoothstep(high - blur, high + blur, hit);
+    float columnWidth = (hole.y - hole.x - .062) / ${WINDOW_COLUMNS.toFixed(1)};
+    float pane = abs(fract((hit.x - (hole.x + .031)) / columnWidth + .5) - .5) * columnWidth;
+    float rail = abs(hit.y - mix(hole.z, hole.w, ${WINDOW_TRANSOM.toFixed(3)}));
+    return a.x * a.y * b.x * b.y * smoothstep(.025, .048 + blur, pane) * smoothstep(.045, .06 + blur, rail);
+  }
   float sunThrough(vec3 p) {
-    if (sun.w <= 0.0) return 0.0;
-    if (p.z <= 0.0) return 1.0;
-    float t = p.z / -sun.z, blur = 0.012 + 0.03 * t;
-    vec2 hit = p.xy + sun.xy * t;
-    vec4 hole = vec4(${[opening.minX, opening.maxX, opening.minY, opening.maxY - .2].map(n => n.toFixed(3)).join(', ')});
-    // 창에서 먼 곳은 여기서 끝낸다.
-    if (hit.y > hole.w + blur || hit.x < hole.x - blur) return 0.0;
-    vec2 a = smoothstep(hole.xz - blur, hole.xz + blur, hit), b = 1.0 - smoothstep(hole.yw - blur, hole.yw + blur, hit);
-    // 창살 다섯 칸과 나뭇잎 사이로 새는 얼룩
-    float pane = abs(fract((hit.x - hole.x) / (hole.y - hole.x) * 5.0 - 0.5) - 0.5) * (hole.y - hole.x) / 5.0;
-    float leaves = 0.72 + 0.28 * smoothstep(-0.5, 0.6, sin(hit.x * 7.0 + 2.0 * sin(hit.y * 5.0)) * sin(hit.y * 9.0 + hit.x * 3.0));
-    return a.x * a.y * b.x * b.y * smoothstep(0.02, 0.03 + blur, pane) * leaves;
+    if (sun.w <= 0.0 || sun.x <= 0.0) return 0.0;
+    if (p.x >= ${ROOM.width.toFixed(3)}) return 1.0;
+    float t = (${ROOM.width.toFixed(3)} - p.x) / sun.x;
+    vec2 hit = p.zy + sun.zy * t;
+    if (hit.y >= ${ROOM.height.toFixed(3)}) return 0.0;
+    float blur = .012 + .026 * t;
+    return ${windowBounds.map(bounds => `windowLight(hit, blur, ${bounds})`).join(' + ') || '0.0'};
   }`
 
 /** 방의 모든 단단한 면이 함께 쓰는 값. sun은 해의 방향과 세기다. */
@@ -243,6 +262,8 @@ export function solidPaint(shared: Shared, options: T.MeshStandardMaterialParame
           vec2 rate = pattern < 1.5 ? vec2(0.62, 2.4) : pattern < 2.5 ? vec2(8.0) : vec2(0.9);
           fine = texture(grain, vec3(at * rate, pattern - 1.0));
           fine = mix(fine, vec4(0.84, 0.84, 0.84, 0.5), smoothstep(0.12, 0.45, threads));
+        } else if (pattern == 5.0) {
+          fine = texture(grain, vec3(at * 2.1, 3.0));
         }
         diffuseColor.rgb *= fine.rgb;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(vSurface.x + (0.5 - fine.a) * 0.24, 0.05, 1.0);')
@@ -258,7 +279,7 @@ export function solidPaint(shared: Shared, options: T.MeshStandardMaterialParame
         vec3 slope = sign(area) * (dFdx(rise) * r1 + dFdy(rise) * r2);
         if (abs(area) > 1e-12) normal = normalize(abs(area) * normal - slope);
         #endif`)
-      .replace('#include <emissivemap_fragment>', 'if (pattern > 3.5) totalEmissiveRadiance += diffuseColor.rgb * 1.25;')
+      .replace('#include <emissivemap_fragment>', 'if (pattern == 4.0) totalEmissiveRadiance += diffuseColor.rgb * 1.25;')
       .replace('#include <lights_fragment_end>', `
         vec3 facing = inverseTransformDirection(geometryNormal, viewMatrix);
         vec3 bounce = inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix);

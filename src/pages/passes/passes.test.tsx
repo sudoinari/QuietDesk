@@ -41,16 +41,16 @@ it('실패하면 보관함이 그대로이고, 승인하면 확정된 이용권�
   const user = userEvent.setup()
   const services = await open()
   await user.click(await screen.findByRole('button', { name: '1시간권 사기' }))
-  const dialog = await screen.findByRole('dialog', { name: '모의 결제 확인' })
+  const dialog = await screen.findByRole('dialog', { name: '결제 확인' })
   expect(dialog).toHaveTextContent('2,000원')
 
   await user.click(within(dialog).getByRole('radio', { name: '실패' }))
-  await user.click(within(dialog).getByRole('button', { name: '모의 결제하고 사기' }))
+  await user.click(within(dialog).getByRole('button', { name: '결제하고 사기' }))
   expect(await within(dialog).findByRole('alert')).toHaveTextContent('보관함은 바뀌지 않았어요')
   expect(await mine(services)).toHaveLength(0)
 
   await user.click(within(dialog).getByRole('radio', { name: '승인' }))
-  const confirm = within(dialog).getByRole('button', { name: '모의 결제하고 사기' })
+  const confirm = within(dialog).getByRole('button', { name: '결제하고 사기' })
   // 두 번 연달아 눌러도 한 장만 산다.
   act(() => {
     fireEvent.click(confirm)
@@ -87,7 +87,7 @@ it('직접 입력한 시간권과 고정석권을 산다', async () => {
   const services = await open()
   expect(screen.getByRole('main')).toHaveTextContent('4,750원') // 직접 입력의 처음 값 3시간
   await user.click(screen.getByRole('button', { name: '직접 입력한 시간 사기' }))
-  await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: '모의 결제하고 사기' }))
+  await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: '결제하고 사기' }))
   await screen.findByRole('heading', { name: '3시간권을 보관함에 담았어요' })
 
   await user.click(screen.getByRole('button', { name: '기간권' }))
@@ -99,7 +99,7 @@ it('직접 입력한 시간권과 고정석권을 산다', async () => {
   await user.click(screen.getByRole('button', { name: '30일 고정석권 사기' }))
   const dialog = await screen.findByRole('dialog')
   expect(dialog).toHaveTextContent('A01')
-  await user.click(within(dialog).getByRole('button', { name: '모의 결제하고 사기' }))
+  await user.click(within(dialog).getByRole('button', { name: '결제하고 사기' }))
   await screen.findByRole('heading', { name: '30일 고정석권을 보관함에 담았어요' })
   expect((await mine(services)).map((pass) => [pass.kind, pass.seatId])).toEqual([
     ['time', null],
@@ -132,16 +132,16 @@ it('응답을 잃고 새로고침 뒤 다시 눌러도 한 장만 구매한다',
 
   const first = mount()
   await user.click(await screen.findByRole('button', { name: '1시간권 사기' }))
-  const firstDialog = await screen.findByRole('dialog', { name: '모의 결제 확인' })
-  await user.click(within(firstDialog).getByRole('button', { name: '모의 결제하고 사기' }))
+  const firstDialog = await screen.findByRole('dialog', { name: '결제 확인' })
+  await user.click(within(firstDialog).getByRole('button', { name: '결제하고 사기' }))
   expect(await within(firstDialog).findByRole('alert')).toHaveTextContent('다시 눌러도 한 번만 구매돼요')
   expect(screen.queryByRole('heading', { name: /보관함에 담았어요/ })).not.toBeInTheDocument()
   first.unmount()
 
   mount()
   await user.click(await screen.findByRole('button', { name: '1시간권 사기' }))
-  const secondDialog = await screen.findByRole('dialog', { name: '모의 결제 확인' })
-  await user.click(within(secondDialog).getByRole('button', { name: '모의 결제하고 사기' }))
+  const secondDialog = await screen.findByRole('dialog', { name: '결제 확인' })
+  await user.click(within(secondDialog).getByRole('button', { name: '결제하고 사기' }))
   expect(await screen.findByRole('heading', { name: '1시간권을 보관함에 담았어요' })).toBeInTheDocument()
   expect(await mine(services)).toHaveLength(1)
   expect(valueOf(await services.payments.listMine())).toHaveLength(1)

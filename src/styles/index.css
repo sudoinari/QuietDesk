@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './controls.css';
+@import './themes.css';
 
 /* 색 이름. 화면에서는 bg-paper, text-ink처럼 이름으로만 쓴다. */
 @theme {

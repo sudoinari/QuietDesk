@@ -4,7 +4,7 @@ import { ROOM, SEAT_LAYOUTS, SPEAKER_SIZE, seatLayout } from '@/domain/seats'
 import { architecture } from './architecture'
 import { roomCamera, type RoomView } from './camera'
 import { facilities } from './facilities'
-import { furnish, lampOf } from './furniture'
+import { furnish } from './furniture'
 import { assemble } from './materials'
 import { Parts, ink, lettering, pine } from './parts'
 import { deskSpeaker } from './speaker'
@@ -62,7 +62,7 @@ function lights(scene: T.Scene, sun: T.Vector4, small: boolean) {
   const middle = new T.Vector3(ROOM.width / 2, 0, ROOM.depth / 2)
   const radius = Math.hypot(ROOM.width, ROOM.depth) / 2 + 1
   // 안에서는 넓은 천장 조명, 위에서 볼 때는 높은 해 역할을 하는 빛 하나. 그림자는 이 빛만 만든다.
-  const main = new T.DirectionalLight('#fff3e2')
+  const main = new T.DirectionalLight('#fff9f1')
   main.target.position.copy(middle)
   main.castShadow = true
   Object.assign(main.shadow.camera, { left: -radius, right: radius, top: radius, bottom: -radius, near: .1, far: 34 })
@@ -75,10 +75,8 @@ function lights(scene: T.Scene, sun: T.Vector4, small: boolean) {
   main.shadow.autoUpdate = false
   scene.add(main, main.target)
   // 아래쪽 색은 바닥에서 튕겨 천장과 벽을 밝히는 빛이다.
-  const sky = new T.HemisphereLight('#fffdf8', '#eadfcf')
-  // 앉은 자리의 등 하나만 실제로 비춘다. 다른 자리의 등은 옅은 빛 그림으로 나타낸다.
-  const lamp = new T.PointLight('#ffe0b2', 0, 2.6, 1.4)
-  scene.add(sky, lamp)
+  const sky = new T.HemisphereLight('#f5f9ff', '#ede4d8')
+  scene.add(sky)
 
   function aim(view: RoomView) {
     const inside = view !== 'overview'
@@ -86,11 +84,8 @@ function lights(scene: T.Scene, sun: T.Vector4, small: boolean) {
     main.intensity = inside ? 1.1 : 1.8
     sky.intensity = inside ? 2.4 : 2.1
     // 안에서 볼 때만 창으로 햇빛이 든다. 앞의 세 값은 해가 있는 방향, 마지막은 세기다.
-    const direction = new T.Vector3(.45, 1.2, -1).normalize()
+    const direction = new T.Vector3(1, 1.2, -.35).normalize()
     sun.set(direction.x, direction.y, direction.z, inside ? 3.2 : 0)
-    const at = isSeatId(view) ? lampOf(seatLayout(view)) : null
-    lamp.intensity = at ? .26 : 0
-    if (at) lamp.position.copy(at)
   }
   return { aim, main }
 }
@@ -141,6 +136,11 @@ export function createRoom({ small = false } = {}) {
     }
     updateMarkers()
   }
+  /** 카메라가 날아가는 동안 천장과 남쪽 벽을 껐다가 방 안에 들어오면 켠다. */
+  function interior(inside: boolean) {
+    model.setInside(inside)
+    scene.background = inside ? air : outside
+  }
   function selectSeat(id: SeatId | null) {
     dirty ||= selection !== id
     selection = id
@@ -179,7 +179,7 @@ export function createRoom({ small = false } = {}) {
   }
   show('overview')
   return {
-    scene, camera: controller.camera, speaker, show, selectSeat, setOccupancy, placeSpeaker,
+    scene, camera: controller.camera, speaker, show, interior, selectSeat, setOccupancy, placeSpeaker,
     look: controller.look, pan: controller.pan, zoomBy: controller.zoomBy, reset: controller.reset,
     resize: controller.resize, pick: controller.pick, dispose,
     get view() { return controller.view },

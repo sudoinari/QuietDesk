@@ -38,8 +38,11 @@ it('입실 전에는 예약으로 이동하고, 정적 미리보기에서 좌석
   expect(await screen.findByRole('link', { name: '좌석 예약하기' })).toHaveAttribute('href', PATHS.booking)
   expect(screen.getByRole('link', { name: '스피커 소개' })).toHaveAttribute('href', PATHS.experience)
   expect(screen.queryByText(/준비 중/)).not.toBeInTheDocument()
+  const counts = screen.getByLabelText('좌석 구성')
+  expect(counts).toHaveTextContent('전체 좌석50석')
   await user.click(screen.getByText('좌석 유형 보기'))
-  for (const count of [18, 16, 10, 6]) expect(screen.getByText(`${count}석`)).toBeVisible()
+  const details = screen.getByText('좌석 유형 보기').closest('details')!
+  for (const count of [18, 16, 10, 6]) expect(within(details).getByText(`${count}석`)).toBeVisible()
 })
 
 it('스피커 3D는 누를 때만 만들고, 공간으로 바꾸거나 닫으면 해제한다', async () => {

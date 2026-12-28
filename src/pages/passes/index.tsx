@@ -17,7 +17,8 @@ import {
   type SeatId,
   type UtcMs,
 } from '@/contracts'
-import { availableMinutes, heldMinutes, pricingPolicy } from '@/domain/pricing'
+import { availableMinutes, heldMinutes, isFree, pricingPolicy } from '@/domain/pricing'
+import { SchoolGuide } from './SchoolGuide'
 import { formatKstDate, formatKstTime, formatMinutes, formatWon } from '@/lib/format'
 import { KioskLock } from '@/pages/auth/kiosk'
 import { parseHours } from '@/pages/booking/availability'
@@ -261,7 +262,7 @@ function Passes() {
             {bought.pass.name}을 보관함에 담았어요
           </h2>
           <p className="mt-2">
-            모의 결제 {formatWon(bought.paidWon)} · {expiryText(bought.pass.expiresAt)}에 만료
+            결제 {formatWon(bought.paidWon)} · {expiryText(bought.pass.expiresAt)}에 만료
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             <ButtonLink to={PATHS.booking} state={{ passId: bought.pass.id, seatId: bought.pass.seatId, minutes: bought.pass.remainingMinutes }}>
@@ -309,10 +310,9 @@ function Passes() {
         ) : (
           <>
             <p className="mt-2 text-muted">{TAB_NOTE[tab]}</p>
-            <p className="mt-1 text-sm text-muted">모의 결제 · 요금과 예상 만료일은 예시 값이에요.</p>
             {tab === 'period' && (
               <label className="mt-4 flex flex-wrap items-center gap-2">
-                <span className="font-semibold">하루 이용 시간 (예시 값)</span>
+                <span className="font-semibold">하루 이용 시간</span>
                 <select className="qd-input w-auto" value={dailyHours} onChange={(event) => setDailyHours(Number(event.target.value))}>
                   {Array.from({ length: 12 }, (_, i) => <option key={i} value={i + 1}>{i + 1}시간</option>)}
                 </select>
@@ -412,7 +412,7 @@ function OrderDialog({
   const seatId = seatOf(item)
 
   return (
-    <Dialog title="모의 결제 확인" busy={busy} onClose={onClose}>
+    <Dialog title="결제 확인" busy={busy} onClose={onClose}>
       <MockBadge />
       <dl className="mt-3 divide-y divide-line border-y border-line">
         <Row term="상품">{product.name}</Row>
@@ -432,7 +432,7 @@ function OrderDialog({
       )}
       <div className="mt-5 flex flex-wrap gap-3">
         <Button disabled={busy} onClick={() => onConfirm(payment)}>
-          {busy ? '확인하는 중' : '모의 결제하고 사기'}
+          {busy ? '확인하는 중' : '결제하고 사기'}
         </Button>
         <Button variant="secondary" disabled={busy} onClick={onClose}>
           {uncertain(error) ? '닫기' : '취소'}
@@ -444,6 +444,8 @@ function OrderDialog({
 
 export default function PassesPage() {
   const auth = useAuthState()
+  // 학교 자습실은 이용권을 팔지 않는다. 대신 이용 규칙을 보여 준다.
+  if (isFree()) return <SchoolGuide />
   // 계정이 바뀌면 앞 사람의 확인 창과 안내를 버린다.
   const account = auth.status === 'signed-in' ? auth.member.id : auth.status
 

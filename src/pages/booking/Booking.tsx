@@ -23,7 +23,7 @@ import {
   type SeatId,
   type TimeRange,
 } from '@/contracts'
-import { availableMinutes, checkPassUse, deductionMinutes, heldMinutes, pricingPolicy } from '@/domain/pricing'
+import { availableMinutes, checkPassUse, deductionMinutes, heldMinutes, pricingPolicy , isFree } from '@/domain/pricing'
 import { formatKstDate, formatKstTime, formatMinutes, formatWon } from '@/lib/format'
 import { KioskLock } from '@/pages/auth/kiosk'
 import { useLiveQuery, useNow } from '@/pages/my-seat/hooks'
@@ -367,13 +367,13 @@ export function Booking() {
 
         <section aria-labelledby="price-title" className="mt-5 border-t border-line pt-4">
           <h2 id="price-title" className="text-xl font-bold">
-            요금과 옵션
+            {isFree() ? '옵션' : '요금과 옵션'}
           </h2>
-          <fieldset className="mt-2">
+          <fieldset hidden={isFree()} className="mt-2">
             <legend className="font-semibold">좌석 요금 내는 방법</legend>
             <label className="flex min-h-11 items-center gap-2">
               <input type="radio" name="funding" checked={passId === null} onChange={() => choosePass(null)} className="size-5 accent-brand" />
-              모의 결제
+              결제
             </label>
             {(myPasses.data ?? [])
               .filter((item) => item.expiresAt > now)
@@ -410,17 +410,17 @@ export function Booking() {
             />
             <span>
               스피커 빌리기
-              <span className="block text-sm text-muted">{speakerStep.ok && `${USE_STEP_MINUTES}분 ${formatWon(speakerStep.value)} · `}시제품 옵션</span>
+              <span className="block text-sm text-muted">{speakerStep.ok && `${USE_STEP_MINUTES}분 ${formatWon(speakerStep.value)}`}</span>
             </span>
           </label>
           <dl className="mt-3 divide-y divide-line border-y border-line">
-            <Row term="좌석">{passId ? '이용권 사용' : formatWon(seatWon)}</Row>
-            <Row term="스피커">{formatWon(speakerWon)}</Row>
+            {!isFree() && <Row term="좌석">{passId ? '이용권 사용' : formatWon(seatWon)}</Row>}
+            {!isFree() && <Row term="스피커">{formatWon(speakerWon)}</Row>}
             <Row term="낼 금액">
               <span className="text-2xl text-brand-dark">{minutes === null ? '—' : formatWon(totalWon)}</span>
             </Row>
           </dl>
-          <p className="mt-2 text-sm text-muted">요금은 시제품의 예시 값이에요. 결제는 모두 모의 결제예요.</p>
+          {isFree() && <p className="mt-2 text-sm text-muted">학교 자습실이라 요금이 없어요.</p>}
         </section>
       </SeatPicker>
 
@@ -485,7 +485,7 @@ function ReviewDialog({
   const deduct = pass ? deductionMinutes(pass.kind, { reservedRange: range, checkedInAt: range.startAt, endedAt: range.endAt }) : 0
 
   return (
-    <Dialog title={pays ? '모의 결제 확인' : '이용권 사용 확인'} busy={busy} onClose={onClose}>
+    <Dialog title={isFree() ? '예약 확인' : pays ? '결제 확인' : '이용권 사용 확인'} busy={busy} onClose={onClose}>
       {pays && <MockBadge />}
       <dl className="mt-3 divide-y divide-line border-y border-line">
         <Row term="좌석">
@@ -522,7 +522,7 @@ function ReviewDialog({
       )}
       <div className="mt-5 flex flex-wrap gap-3">
         <Button disabled={busy} onClick={() => onConfirm(payment)}>
-          {busy ? '확인하는 중' : pays ? '모의 결제하고 예약' : '이용권 사용하고 예약'}
+          {busy ? '확인하는 중' : isFree() ? '예약하기' : pays ? '결제하고 예약' : '이용권 사용하고 예약'}
         </Button>
         <Button variant="secondary" disabled={busy} onClick={onClose}>
           {uncertain(error) ? '닫기' : '취소'}
@@ -549,7 +549,7 @@ function DonePanel({
   // 이용권으로 앉고 스피커만 결제했으면 둘 다 적는다.
   const paid = [
     funding.kind === 'pass' && '이용권 사용',
-    done.paidWon > 0 && `${funding.kind === 'pass' ? '스피커 ' : ''}모의 결제 ${formatWon(done.paidWon)}`,
+    done.paidWon > 0 && `${funding.kind === 'pass' ? '스피커 ' : ''}결제 ${formatWon(done.paidWon)}`,
   ].filter(Boolean).join(' · ')
 
   return (

@@ -1,9 +1,13 @@
 import { StrictMode } from 'react'
+import { applySchoolTariff } from '@/domain/pricing'
 import { createRoot } from 'react-dom/client'
 import { App } from './app/App'
 import { ErrorMessage } from './app/ErrorBoundary'
 import { createServices } from './data/createServices'
 import './styles/index.css'
+
+// 학교 자습실용이라 요금을 받지 않는다. 서비스를 만들기 전에 정한다.
+applySchoolTariff()
 
 const container = document.getElementById('root')
 if (!container) throw new Error('index.html에 root 요소가 없습니다.')

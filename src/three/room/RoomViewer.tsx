@@ -13,7 +13,7 @@ export interface RoomViewerProps {
   onSelect?: (seat: SeatId) => void
 }
 
-const views = { overview: '전체 보기', entrance: '입구', lounge: '라운지' } as const
+const views = { overview: '전체 보기', entrance: '입구', lounge: '안내판' } as const
 const empty: RoomOccupancy = []
 const TURN = .2
 
@@ -46,7 +46,8 @@ export function RoomViewer({ selectedSeat, occupancy = empty, speakerSeat, onSel
       return undefined
     }
     stage.current = mounted
-    mounted.room.show(latest.current)
+    // 좌석을 고른 채 열면 전체 보기에서 시작해 그 자리로 날아간다.
+    mounted.room.show(isSeatId(latest.current) ? 'overview' : latest.current)
     // 두 손가락과 Ctrl+휠만 확대로 쓰고, 보통 휠과 한 손가락 세로 밀기는 페이지 스크롤에 맡긴다.
     const onTouch = (event: TouchEvent) => { if (event.touches.length > 1 && event.cancelable) event.preventDefault() }
     const onWheel = (event: WheelEvent) => {
@@ -71,11 +72,10 @@ export function RoomViewer({ selectedSeat, occupancy = empty, speakerSeat, onSel
   useEffect(() => {
     if (selectedSeat === undefined) return
     const next = selectedSeat ?? 'overview'
-    stage.current?.room.selectSeat(selectedSeat)
+    stage.current?.fly(() => stage.current?.room.selectSeat(selectedSeat))
     latest.current = next
     setView(next)
     setZoomed(false)
-    stage.current?.draw()
   }, [selectedSeat, attempt])
 
   useEffect(() => {
@@ -89,15 +89,15 @@ export function RoomViewer({ selectedSeat, occupancy = empty, speakerSeat, onSel
   }, [speakerSeat, attempt])
 
   function show(next: RoomView) {
-    stage.current?.room.show(next)
+    stage.current?.fly(() => stage.current?.room.show(next))
     latest.current = next
     setView(next)
     setZoomed(false)
-    stage.current?.draw()
     if (isSeatId(next)) onSelect?.(next)
   }
 
   function look(dx: number, dy: number) {
+    stage.current?.stop()
     stage.current?.room.look(dx, dy)
     stage.current?.draw()
   }
@@ -108,6 +108,7 @@ export function RoomViewer({ selectedSeat, occupancy = empty, speakerSeat, onSel
   }
 
   function zoom(factor: number, x?: number, y?: number) {
+    stage.current?.stop()
     const room = stage.current?.room
     if (!room) return
     room.zoomBy(factor, x, y)
@@ -116,6 +117,7 @@ export function RoomViewer({ selectedSeat, occupancy = empty, speakerSeat, onSel
   }
 
   function reset() {
+    stage.current?.stop()
     stage.current?.room.reset()
     setZoomed(false)
     stage.current?.draw()
@@ -210,6 +212,7 @@ export function RoomViewer({ selectedSeat, occupancy = empty, speakerSeat, onSel
           })}
         </select>
       </div>
+      <div className="study-room-view">
       {/* 캔버스는 장면을 만들 때 이 안에 붙인다. 입력은 바깥 요소가 받아 장면을 새로 만들어도 이어진다. */}
       <div ref={host} className="study-room-stage" tabIndex={0} role="application" data-overview={view === 'overview'} data-zoomed={zoomed}
         aria-label={label + (view === 'overview'
@@ -221,23 +224,29 @@ export function RoomViewer({ selectedSeat, occupancy = empty, speakerSeat, onSel
         onPointerUp={onPointerUp}
         onLostPointerCapture={event => { fingers.current.delete(event.pointerId) }}
       />
+        {/* 돌려 보기 버튼은 화면 위에 겹쳐 놓는다. */}
+        <div className="study-room-pad" role="group" aria-label="시점 조절">
+          {view !== 'overview' && (
+            <div className="study-room-arrows">
+              {button('위 보기', 'up', () => look(0, TURN))}
+              {button('왼쪽 보기', 'left', () => look(TURN, 0))}
+              <button type="button" className="study-room-home" aria-label="정면" title="정면" onClick={reset}>정면</button>
+              {button('오른쪽 보기', 'right', () => look(-TURN, 0))}
+              {button('아래 보기', 'down', () => look(0, -TURN))}
+            </div>
+          )}
+          <div className="study-room-zoom">
+            {button('확대', 'in', () => zoom(1.4))}
+            {button('축소', 'out', () => zoom(1 / 1.4))}
+            {view === 'overview' && <button type="button" onClick={reset}>처음 크기</button>}
+          </div>
+        </div>
+      </div>
       <div className="study-room-foot">
         <p>
           <strong aria-live="polite">{label}{current && ' · ' + stateNames[current]}</strong>
-          <span>{view === 'overview' ? '좌석 번호를 선택하세요' : '밀거나 버튼을 눌러 둘러보세요'}</span>
-          <span>가상 공간 · 예시 값</span>
+          <span>{view === 'overview' ? '좌석 번호를 선택하세요' : '화면을 끌어 둘러보세요'}</span>
         </p>
-        <div className="study-room-tools" role="group" aria-label="시점 조절">
-          {view !== 'overview' && <>
-            {button('왼쪽 보기', 'left', () => look(TURN, 0))}
-            {button('오른쪽 보기', 'right', () => look(-TURN, 0))}
-            {button('위 보기', 'up', () => look(0, TURN))}
-            {button('아래 보기', 'down', () => look(0, -TURN))}
-          </>}
-          {button('축소', 'out', () => zoom(1 / 1.4))}
-          {button('확대', 'in', () => zoom(1.4))}
-          <button type="button" onClick={reset}>{view === 'overview' ? '처음 크기' : '정면'}</button>
-        </div>
       </div>
     </section>
   )

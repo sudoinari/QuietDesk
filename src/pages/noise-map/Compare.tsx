@@ -34,14 +34,14 @@ export function Compare({
   if (confirmation) {
     return (
       <div className="noise-confirmed">
-        <span>같은 기기로 확인한 내 실측 · {groupName(group)}</span>
-        <Button variant="plain" onClick={() => onChange(null)}>전체 실측 보기</Button>
+        <span>같은 기기로 확인한 내 기록 · {groupName(group)}</span>
+        <Button variant="plain" onClick={() => onChange(null)}>전체 기록 보기</Button>
       </div>
     )
   }
   return (
     <details className="noise-compare">
-      <summary>같은 기기 실측 고르기</summary>
+      <summary>같은 기기의 기록 고르기</summary>
       <p>비교할 기록을 확인하세요. 같은 종류여도 다른 기기나 다른 환경에서 잰 기록은 빼 주세요.</p>
       <label className="mt-3 block">
         측정 조건
@@ -55,7 +55,7 @@ export function Compare({
         자동 이득 {switchLabel(processing.autoGainControl)} · 반향 제거 {switchLabel(processing.echoCancellation)} · 잡음 억제 {switchLabel(processing.noiseSuppression)}
       </p>
       <fieldset className="noise-records">
-        <legend className="sr-only">비교할 내 실측 기록</legend>
+        <legend className="sr-only">비교할 내 기록</legend>
         {group.records.map((row) => (
           <label key={row.id}>
             <input type="checkbox" checked={!excluded.has(row.id)} onChange={(event) => {

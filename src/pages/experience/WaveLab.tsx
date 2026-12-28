@@ -46,6 +46,41 @@ const toInterference = (settings: Settings): Interference => ({
   phaseErrorRad: (settings.phaseErrorDeg * Math.PI) / 180,
 })
 
+/** 불규칙한 소음 예시: 주파수·크기가 다른 사인파를 섞는다. 크기의 합은 1이라 눈금을 넘지 않는다. */
+const MIX = [
+  { ratio: 1, weight: 0.4 },
+  { ratio: 1.73, weight: 0.25 },
+  { ratio: 2.61, weight: 0.2 },
+  { ratio: 0.43, weight: 0.15 },
+] as const
+const newPhases = () => MIX.map(() => Math.random() * Math.PI * 2)
+
+type Point = Pick<ReturnType<typeof simulate1D>, 'x' | 'y' | 'z' | 'beforeRms' | 'afterRms' | 'reductionDb'>
+
+/** phases가 없으면 사인파 하나, 있으면 여러 사인파를 더한 소음을 계산한다. */
+function makeWave(input: Interference, phases: readonly number[] | null): (timeSeconds: number) => Point {
+  if (!phases) return (time) => simulate1D(input, time)
+  const add = (time: number) => MIX.reduce((sum, { ratio, weight }, i) => {
+    const part = simulate1D({ ...input, frequencyHz: input.frequencyHz * ratio, phaseRad: phases[i] }, time)
+    return { x: sum.x + weight * part.x, y: sum.y + weight * part.y }
+  }, { x: 0, y: 0 })
+  // 섞인 소리는 1초 동안의 값으로 실효값(RMS)을 구한다.
+  let before = 0
+  let after = 0
+  for (let i = 0; i < 4000; i += 1) {
+    const { x, y } = add(i / 4000)
+    before += x * x
+    after += (x + y) * (x + y)
+  }
+  const beforeRms = Math.sqrt(before / 4000)
+  const afterRms = Math.sqrt(after / 4000)
+  const reductionDb = beforeRms > 1e-9 && afterRms > 1e-9 ? 20 * Math.log10(beforeRms / afterRms) : null
+  return (time) => {
+    const { x, y } = add(time)
+    return { x, y, z: x + y, beforeRms, afterRms, reductionDb }
+  }
+}
+
 /** 감소량을 말로 바꾼다. 양수는 작아짐, 음수는 커짐이다. */
 export function describeChange(beforeRms: number, afterRms: number, reduction: number | null): string {
   if (reduction === null) {
@@ -64,19 +99,21 @@ const signed = (value: number) => (Math.abs(value) < 0.005 ? '0.00' : value.toFi
 export function WaveLab() {
   const [settings, setSettings] = useState<Settings>(DEFAULTS)
   const [cursorMs, setCursorMs] = useState(1.3)
+  const [phases, setPhases] = useState<number[] | null>(newPhases)
 
   // 포인터가 움직일 때는 그 시각 한 점만 새로 계산한다. 세 선은 설정이 바뀔 때만 그린다.
   const input = useMemo(() => toInterference(settings), [settings])
+  const wave = useMemo(() => makeWave(input, phases), [input, phases])
   const graphs = useMemo(() => {
-    const samples = Array.from({ length: POINTS + 1 }, (_, i) => simulate1D(input, (i / POINTS) * (WINDOW_MS / 1000)))
+    const samples = Array.from({ length: POINTS + 1 }, (_, i) => wave((i / POINTS) * (WINDOW_MS / 1000)))
     return GRAPHS.map(({ key, title, source }) => ({
       key,
       title,
       label: source === 'simulated' ? '이론 계산' : DATA_SOURCE_LABEL[source],
       path: samples.map((sample, i) => `${i ? 'L' : 'M'}${i} ${(50 - (sample[key] / FULL_SCALE) * 48).toFixed(2)}`).join(''),
     }))
-  }, [input])
-  const cursor = simulate1D(input, cursorMs / 1000)
+  }, [wave])
+  const cursor = wave(cursorMs / 1000)
   const change = describeChange(cursor.beforeRms, cursor.afterRms, cursor.reductionDb)
 
   const follow = (event: PointerEvent<SVGSVGElement>) => {
@@ -89,10 +126,15 @@ export function WaveLab() {
   return (
     <section id="waves" aria-labelledby="waves-heading" className="exp-waves">
       <div className="exp-toolbar">
-        <h2 id="waves-heading" className="exp-title">역위상 시뮬레이션</h2>
+        <h2 id="waves-heading" className="exp-title">역위상 파형 비교</h2>
         <Button variant="plain" onClick={() => { setSettings(DEFAULTS); setCursorMs(1.3) }}>
           처음 값으로
         </Button>
+      </div>
+
+      <div role="group" aria-label="원본 파형 고르기" className="qd-segment mb-3">
+        <button type="button" aria-pressed={phases !== null} onClick={() => setPhases(newPhases())}>불규칙한 소음</button>
+        <button type="button" aria-pressed={phases === null} onClick={() => setPhases(null)}>일정한 사인파</button>
       </div>
 
       <div className="exp-scope">
@@ -147,7 +189,7 @@ export function WaveLab() {
 
       <p role="status" className="mt-4 font-semibold text-brand-dark">이론 계산 · {change}</p>
       <p className="mt-1 text-sm leading-relaxed text-muted">
-        예시 값에서 지연을 0ms로 맞춰 보세요. 두 파형의 높이가 같고 방향이 반대면 합이 0이 돼요. 그래프에서만 계산해요.
+        지연을 0ms로 맞춰 보세요. 두 파형의 높이가 같고 방향이 반대면 합이 0이 돼요.
       </p>
 
       <div className="mt-4 grid gap-x-6 gap-y-1 min-[420px]:grid-cols-2">
@@ -176,11 +218,11 @@ export function WaveLab() {
         <summary className="min-h-11 cursor-pointer content-center text-sm">계산 방법과 처음 4ms의 값 보기</summary>
         <p className="mb-3 text-sm leading-relaxed text-muted">
           원본 파형의 부호를 뒤집고 진폭과 위상 오차, 지연을 적용한 뒤 같은 시각의 두 값을 더해요.
-          한 주기의 실효값(RMS)을 비교해 20 × log₁₀(원본 RMS ÷ 합성 RMS)로 변화량을 구해요.
-          한 점에서 한 주파수만 다룬 이론 계산이라 실제 방의 소음 변화를 뜻하지 않아요.
+          실효값(RMS)을 비교해 20 × log₁₀(원본 RMS ÷ 합성 RMS)로 변화량을 구해요.
+          불규칙한 소음은 주파수가 다른 사인파 4개를 더한 파형이에요. 변화량은 한 점에서 계산해요.
         </p>
         <table className="w-full max-w-md text-right text-sm tabular-nums">
-          <caption className="sr-only">시각별 상대값, 원본은 합성 예시이고 나머지는 이론 계산</caption>
+          <caption className="sr-only">원본, 역위상 및 합성 파형의 시각별 상대값</caption>
           <thead>
             <tr>
               <th scope="col">시각(ms)</th>
@@ -191,7 +233,7 @@ export function WaveLab() {
           </thead>
           <tbody>
             {TABLE_TIMES_MS.map((time) => {
-              const row = simulate1D(input, time / 1000)
+              const row = wave(time / 1000)
               return (
                 <tr key={time} className="border-t border-line">
                   <th scope="row">{time.toFixed(1)}</th>

@@ -1,10 +1,12 @@
 import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { isFree } from '@/domain/pricing'
 import { BrandLogo } from '@/ui/BrandLogo'
 import { AudioGuard } from './AudioGuard'
 import { ErrorBoundary } from './ErrorBoundary'
 import { useAuthLink } from './next'
 import { OutingNotice } from './OutingNotice'
+import { ThemeSwitch } from './ThemeSwitch'
 import { MENU_PATHS, PAGE_TITLES, PATHS, type AppPath } from './routes'
 import { useAuthState, useConnection, useServices } from './services'
 
@@ -13,15 +15,12 @@ function ModeNotice() {
   const { mode } = useServices()
   const connection = useConnection()
 
-  let text = '데모 모드 · 합성 계정과 예시 값으로 동작해요'
-  if (mode === 'server') {
-    text =
-      connection === 'online'
-        ? '서버 모드 · 연결됨'
-        : connection === 'offline'
-          ? '서버 모드 · 연결이 끊겨 예약을 확정할 수 없어요'
-          : '서버 모드 · 연결하는 중'
-  }
+  if (mode !== 'server') return null
+  const text = connection === 'online'
+    ? '서버 모드 · 연결됨'
+    : connection === 'offline'
+      ? '서버 모드 · 연결이 끊겨 예약을 확정할 수 없어요'
+      : '서버 모드 · 연결하는 중'
   return (
     <p role="status" className="bg-wood px-5 py-2 text-center text-sm">
       {text}
@@ -42,7 +41,7 @@ function MenuLinks({ onSelect }: { onSelect?: () => void }) {
           }`
         }
       >
-        {PAGE_TITLES[path]}
+        {path === PATHS.passes && isFree() ? '이용 안내' : PAGE_TITLES[path]}
       </NavLink>
     </li>
   ))
@@ -65,6 +64,7 @@ function Header() {
             <MenuLinks />
           </ul>
         </nav>
+        <ThemeSwitch />
         <Link
           to={auth.status === 'signed-in' ? PATHS.auth : authLink}
           onClick={closeMenu}
@@ -96,7 +96,7 @@ export function Layout() {
   const { pathname } = useLocation()
   // 주소 끝에 /가 붙어도 같은 화면으로 본다.
   const cleanPath = pathname.replace(/\/+$/, '') || '/'
-  const title = PAGE_TITLES[cleanPath as AppPath] ?? '없는 화면'
+  const title = cleanPath === PATHS.passes && isFree() ? '이용 안내' : PAGE_TITLES[cleanPath as AppPath] ?? '없는 화면'
 
   useEffect(() => {
     document.title = `${title} | JUNGSAN STUDY`
@@ -119,9 +119,11 @@ export function Layout() {
       <main id="main" tabIndex={-1} className="flex-1 outline-none">
         {/* key가 바뀌면 오류 상태도 새로 시작한다. */}
         <ErrorBoundary key={pathname}>
+          <div className="qd-page">
           <Suspense fallback={<p className="mx-auto max-w-6xl px-5 py-16 text-muted sm:px-6">화면을 불러오는 중이에요</p>}>
             <Outlet />
           </Suspense>
+          </div>
         </ErrorBoundary>
       </main>
     </div>

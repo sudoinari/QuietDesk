@@ -40,7 +40,7 @@ describe.skipIf(!hasBrowser)('공간 뷰어 조작', () => {
   }, 60_000)
   afterAll(stop)
 
-  it('전체, 입구, 라운지와 네 좌석 종류를 오류 없이 그린다', async () => {
+  it('전체, 입구, 안내판과 네 좌석 종류를 오류 없이 그린다', async () => {
     const { tab, errors, close } = await open({ width: 1200, height: 840 })
     const table: Record<string, Frame> = {}
     const press = (name: string) => tab.getByRole('button', { name }).click()
@@ -49,7 +49,7 @@ describe.skipIf(!hasBrowser)('공간 뷰어 조작', () => {
       table[name] = frame
       writeFileSync(join(shots, 'frames.json'), JSON.stringify(table, null, 1))
     }
-    for (const [file, name] of [['overview', '전체 보기'], ['entrance', '입구'], ['lounge', '라운지']]) {
+    for (const [file, name] of [['overview', '전체 보기'], ['entrance', '입구'], ['lounge', '안내판']]) {
       await press(name)
       await settle(tab)
       await tab.screenshot({ path: join(shots, file + '.png') })

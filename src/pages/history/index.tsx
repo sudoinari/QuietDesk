@@ -48,7 +48,7 @@ function CurrentStrip() {
 }
 
 function History({ memberId }: { memberId: MemberId }) {
-  const { mode, reservations, sessions } = useServices()
+  const { reservations, sessions } = useServices()
   const now = useNow(30_000)
   const [params] = useSearchParams()
   const view = params.get('view')
@@ -127,7 +127,6 @@ function History({ memberId }: { memberId: MemberId }) {
         </div>
       )}
       {content()}
-      {mode === 'demo' && <p className="mt-6 text-sm text-muted">데모의 이용 기록은 합성 예시 값이에요.</p>}
     </>
   )
 }

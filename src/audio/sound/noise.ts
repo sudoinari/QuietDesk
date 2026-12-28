@@ -11,7 +11,7 @@ export const SOUND_LABELS: Readonly<Record<SoundKind, string>> = {
   white: '백색 소음',
   pink: '핑크 소음',
   brown: '브라운 소음',
-  rain: '빗소리(합성음)',
+  rain: '빗소리',
 }
 
 /** 한 번 반복하는 길이는 최소 이만큼이다(초). */

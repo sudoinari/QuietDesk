@@ -48,38 +48,12 @@
 .noise-map-title h2, .noise-suggest h2 { font-size: 1.25rem; }
 .noise-map-title h2 span { font-size: 1rem; font-weight: 400; color: var(--color-muted); }
 .noise-map-title p { font-size: .9375rem; }
-.noise-floor {
-  display: grid;
-  /* 좁은 화면에서 구역 순서가 바뀌면 초점과 읽는 순서도 보이는 순서를 따른다(지원하는 브라우저만). */
-  reading-flow: grid-rows;
-  grid-template-columns: 4fr 2fr 4fr 2fr;
-  grid-template-areas: 'focus . window window' 'focus standard standard library';
-  gap: 1.25rem 1rem;
-  padding: clamp(.625rem, 1.5vw, 1.5rem);
-  background: var(--color-surface);
-  border: 1px solid var(--color-line);
-  border-radius: 1.25rem;
-}
-.noise-focus { grid-area: focus; }
-.noise-standard { grid-area: standard; }
-.noise-window { grid-area: window; }
-.noise-library { grid-area: library; }
-.noise-zone { min-width: 0; }
-.noise-zone h3 {
-  font-size: .875rem;
-  margin-bottom: .5rem;
-  padding-bottom: .375rem;
-  border-bottom: 4px solid var(--color-wood);
-}
-.noise-focus > div { row-gap: 1.5rem; }
-.noise-standard > div { row-gap: .875rem; }
 .noise-seat {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 3.25rem;
   border-radius: .5rem;
   font-weight: 650;
   font-size: .875rem;
@@ -118,15 +92,8 @@
   .noise-time p { margin-left: 0; }
 }
 @media (max-width: 42rem) {
-  .noise-floor {
-    grid-template-columns: 2fr 1fr;
-    grid-template-areas: 'window window' 'standard standard' 'focus library';
-    gap: 1rem .625rem;
-  }
-  .noise-page .noise-seat { min-height: 2.875rem; font-size: .8125rem; padding-inline: 0; }
+  .noise-page .noise-seat { font-size: .8125rem; padding-inline: 0; }
   .noise-seat:has(small, .noise-mark) { padding-top: .625rem; }
-  .noise-focus > div { row-gap: .875rem; }
-  .noise-standard > div { row-gap: .375rem; }
   .noise-time label { flex-wrap: wrap; gap: .375rem; max-width: 100%; }
   .noise-time .qd-input { max-width: 100%; }
   .noise-page .noise-board { margin-top: 1.25rem; }

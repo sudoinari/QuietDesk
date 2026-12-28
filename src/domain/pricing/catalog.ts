@@ -14,6 +14,11 @@ import {
 // 요금은 이 파일에만 적는다. 모두 시제품의 예시 정책이다.
 // 다른 코드는 '@/domain/pricing'에서 내보내는 것을 통해서만 금액을 얻는다.
 
+// 학교 자습실은 요금을 받지 않는다. 앱을 시작할 때 applySchoolTariff를 부르면 모든 금액이 0원이 된다.
+// 위의 표는 유료 정책을 다시 쓸 때와 계산 규칙 시험을 위해 남겨 둔다.
+let free = false
+export const isFree = () => free
+
 /** 시간권 표: [이용 시간(분), 금액(원)] */
 const TIME_TABLE: readonly (readonly [Minutes, Won])[] = [
   [60, 2_000],
@@ -76,7 +81,7 @@ function seatPrice(minutes: Minutes): Result<Won> {
     if (minutes <= toMinutes) {
       // 두 금액 사이를 시간에 비례해 나누고 10원 단위로 올린다.
       const between = ((toWon - fromWon) * (minutes - fromMinutes)) / (toMinutes - fromMinutes)
-      return ok(Math.ceil((fromWon + between) / 10) * 10)
+      return ok(free ? 0 : Math.ceil((fromWon + between) / 10) * 10)
     }
   }
   return fail('invalid-input', '요금을 계산할 수 없는 시간이에요.')
@@ -87,7 +92,7 @@ function speakerPrice(minutes: Minutes): Result<Won> {
   if (!Number.isInteger(minutes) || minutes <= 0 || minutes > MAX_USE_MINUTES || minutes % USE_STEP_MINUTES !== 0) {
     return fail('invalid-input', '스피커는 30분 단위로 12시간까지 빌릴 수 있어요.')
   }
-  return ok((minutes / USE_STEP_MINUTES) * SPEAKER_WON_PER_STEP)
+  return ok(free ? 0 : (minutes / USE_STEP_MINUTES) * SPEAKER_WON_PER_STEP)
 }
 
 /** 직접 입력한 시간의 시간권 상품을 만든다. */
@@ -126,3 +131,9 @@ export function extensionPrice(currentMinutes: Minutes, addMinutes: Minutes, pai
 }
 
 export const pricingPolicy: PricingPolicy = { products, seatPrice, speakerPrice, customTimeProduct }
+
+/** 학교 자습실 모드: 좌석, 스피커, 사물함, 고정석을 모두 무료로 바꾼다. */
+export function applySchoolTariff() {
+  free = true
+  for (const product of products) Object.assign(product, { priceWon: 0 })
+}

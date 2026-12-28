@@ -52,3 +52,34 @@
   .study-room-tools select { width: 100%; }
   .study-room-foot .study-room-tools { width: 100%; gap: 4px; }
 }
+
+/* 시점 조절: 화면 위에 겹친 방향 패드와 확대 버튼 */
+.study-room-view { position: relative; margin-block: 12px; }
+.study-room-view .study-room-stage { margin-block: 0; }
+.study-room-pad { position: absolute; inset: auto 10px 10px 10px; display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: flex-end; pointer-events: none; }
+.study-room-pad button {
+  pointer-events: auto; display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0;
+  border: 0; border-radius: 999px; background: rgb(18 28 30 / 62%); color: #fff; font: inherit; font-size: 13px;
+  cursor: pointer; backdrop-filter: blur(8px); transition: background-color .15s, transform .1s;
+}
+.study-room-pad button:hover { background: rgb(8 118 109 / 92%); }
+.study-room-pad button:active { transform: scale(.92); }
+.study-room-arrows { display: grid; grid-template-columns: repeat(3, 44px); grid-template-areas: ". up ." "left home right" ". down ."; gap: 2px; padding: 4px; border-radius: 999px; background: rgb(255 255 255 / 34%); }
+.study-room-arrows button:nth-child(1) { grid-area: up; }
+.study-room-arrows button:nth-child(2) { grid-area: left; }
+.study-room-arrows button:nth-child(3) { grid-area: home; }
+.study-room-arrows button:nth-child(4) { grid-area: right; }
+.study-room-arrows button:nth-child(5) { grid-area: down; }
+.study-room-zoom { display: flex; flex-direction: column; gap: 6px; }
+.study-room-zoom button:not([aria-label]) { padding-inline: 12px; }
+/* 좁은 곳에서는 방향 버튼을 한 줄로 눕혀 화면을 덜 가린다. */
+@container (max-width: 510px) {
+  .study-room-arrows { grid-template-columns: repeat(5, 44px); grid-template-areas: "left up home down right"; gap: 0; padding: 0; background: none; }
+}
+
+/* 세로로 긴 도면 위에 확대 버튼이 겹치지 않게 좁은 화면에서는 아래에 둔다. */
+@container (max-width: 720px) {
+  .study-room-stage { height: min(max(310px, 104cqw), 72dvh); }
+  .study-room-stage[data-overview="true"] + .study-room-pad { position: static; margin-top: 6px; }
+  .study-room-stage[data-overview="true"] + .study-room-pad .study-room-zoom { flex-direction: row; }
+}

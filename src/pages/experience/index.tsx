@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { UseMicMeterOptions } from '@/audio/mic'
 import type { FocusSoundOptions } from '@/audio/sound'
 import { ChoiceButton } from '@/ui'
-import { AGE_GROUPS, DEFAULT_AGE, SAFETY_NOTE, SOURCES, ceilingFor } from './content'
+import { AGE_GROUPS, DEFAULT_AGE, SAFETY_NOTE, ceilingFor } from './content'
 import { MemberArea } from './MemberArea'
 import { Preview } from './Preview'
 import { SpeakerStory } from './SpeakerStory'
@@ -21,19 +21,9 @@ function ProductIntro() {
     <section aria-label="QuietDesk 스피커" className="exp-description">
       <p>
         <strong>QuietDesk</strong>는 자습실 책상에 놓는 스피커의 개념 모형이에요. 기준 마이크로 주변 소리를 받아
-        DSP·앰프 기판에서 처리하고, 두 드라이버로 소리를 내도록 구상했어요. 크기는 약 202 × 84 × 83mm(예시 값)예요.
+        DSP·앰프 기판에서 처리하고, 두 드라이버로 소리를 내도록 구상했어요. 크기는 약 202 × 84 × 83mm예요.
       </p>
       <p className="mt-3 text-sm leading-relaxed text-muted">{SAFETY_NOTE}</p>
-      <ul aria-label="출처" className="mt-1 flex flex-wrap gap-x-4 text-sm text-muted">
-        {SOURCES.map(({ name, href }) => (
-          <li key={name}>
-            <a href={href} target="_blank" rel="noreferrer"
-              className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-brand">
-              {name}
-            </a>
-          </li>
-        ))}
-      </ul>
     </section>
   )
 }
@@ -67,7 +57,7 @@ export default function ExperiencePage({ micEnvironment, createContext }: Props)
         <div>
           <h2 id="listening-heading" className="exp-title">음량 상한과 미리듣기</h2>
           <p className="mt-2 text-muted">
-            브라우저가 만든 배경음만 재생해요. 역위상 시뮬레이션은 그래프로만 보여 주며 마이크 소리도 재생하지 않아요.
+            배경음만 재생해요. 역위상 파형은 그래프로 보여 주며 마이크 소리는 재생하지 않아요.
           </p>
           <div role="group" aria-label="연령별 음량 상한" className="exp-ages">
             {AGE_GROUPS.map((group) => (

@@ -1,9 +1,9 @@
 import * as T from 'three'
 import { describe, expect, it } from 'vitest'
 import { SEAT_IDS } from '@/contracts'
-import { SEAT_LAYOUTS, SPEAKER_SIZE, STANDING_VIEWS, centerOf } from '@/domain/seats'
+import { FACILITIES, SEAT_PANELS, distanceToRect, SEAT_LAYOUTS, SPEAKER_SIZE, STANDING_VIEWS, centerOf } from '@/domain/seats'
 import { createRoom } from './room'
-import { roomCamera } from './camera'
+import { flightPath, roomCamera } from './camera'
 
 describe('같은 좌석 배치로 만든 3D 방', () => {
   it('50개 좌석의 번호판과 책상 중앙을 눌러도 같은 ID를 찾는다', () => {
@@ -24,7 +24,22 @@ describe('같은 좌석 배치로 만든 3D 방', () => {
     expect(room.pick(-1, 1)).toBeNull()
   })
 
-  it('선택 즉시 50개 눈 위치와 초기 방향이 일치하고 회전은 제한 범위에서 멈춘다', { timeout: 20_000 }, () => {
+  it('전체 보기와 모든 좌석에서 다른 자리로 이동할 때 칸막이와 수납장을 통과하지 않는다', () => {
+    const obstacles = [...SEAT_PANELS, ...FACILITIES].map(item => item.box)
+    const seats = SEAT_LAYOUTS.map(seat => new T.Vector3().copy(seat.camera.position))
+    const start = [...seats, roomCamera().camera.position, ...STANDING_VIEWS.map(view => new T.Vector3().copy(view.position))]
+    for (const from of start) {
+      for (const to of seats) {
+        if (from === to) continue
+        const path = flightPath(from, to)
+        const collision = path.getPoints(40).some(p => obstacles.some(box =>
+          p.y >= box.minY - .05 && p.y <= box.maxY + .05 && distanceToRect(p, box) < .05))
+        expect(collision, `${from.toArray()} → ${to.toArray()}`).toBe(false)
+      }
+    }
+  })
+
+  it('선택 즉시 50개 눈 위치와 초기 방향이 일치하고 좌우로 360도 회전하며 상하 회전만 제한된다', { timeout: 20_000 }, () => {
     const room = createRoom({ small: true })
     const camera = room.camera
     for (const seat of SEAT_LAYOUTS) {
@@ -41,10 +56,10 @@ describe('같은 좌석 배치로 만든 3D 방', () => {
       const toDesk = new T.Vector3(desk.x - position.x, 0, desk.z - position.z)
       expect(dir.setY(0).normalize().dot(toDesk.normalize())).toBeCloseTo(1)
       room.look(10, 10)
-      expect(camera.rotation.y).toBeCloseTo(yaw + limits.maxYawOffset)
+      expect(camera.rotation.y).toBeCloseTo(yaw + (10 % (Math.PI * 2)))
       expect(camera.rotation.x).toBeCloseTo(limits.maxPitch)
       room.look(-20, -20)
-      expect(camera.rotation.y).toBeCloseTo(yaw - limits.maxYawOffset)
+      expect(camera.rotation.y).toBeCloseTo(yaw + ((10 % (Math.PI * 2)) - 20) % (Math.PI * 2))
       expect(camera.rotation.x).toBeCloseTo(limits.minPitch)
       room.placeSpeaker(seat.id)
       expect(room.speaker.position).toMatchObject(seat.speaker.position)
@@ -91,7 +106,7 @@ describe('같은 좌석 배치로 만든 3D 방', () => {
     expect(room.zoom).toBe(1)
   })
 
-  it('입구와 라운지로 이동해도 장면을 유지하고 외부 모형을 분리한다', () => {
+  it('입구와 안내판으로 이동해도 장면을 유지하고 외부 모형을 분리한다', () => {
     const room = createRoom({ small: true })
     const model = new T.Group()
     const meshes: T.InstancedMesh[] = []

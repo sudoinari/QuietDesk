@@ -64,7 +64,7 @@ export default function AdminPage() {
       return (
         <div className="mt-6">
           <p className="text-lg">관리자만 볼 수 있어요.</p>
-          {mode === 'demo' && <p className="mt-2 text-muted">데모에서는 ‘관리자’ 합성 계정을 고르면 볼 수 있어요.</p>}
+          {mode === 'demo' && <p className="mt-2 text-muted">‘관리자’ 계정을 고르면 볼 수 있어요.</p>}
           <ButtonLink className="mt-5" to={PATHS.auth}>
             계정 열기
           </ButtonLink>

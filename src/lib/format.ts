@@ -1,4 +1,5 @@
 import type { Minutes, UtcMs, Won } from '@/contracts'
+import { isFree } from '@/domain/pricing'
 
 // 저장은 UTC, 표시는 한국 시간. 화면에 시각을 쓸 때는 항상 이 함수들을 쓴다.
 const KST = 'Asia/Seoul'
@@ -29,6 +30,7 @@ export function formatKstDate(at: UtcMs): string {
 
 /** 예: 12,000원 */
 export function formatWon(won: Won): string {
+  if (won === 0 && isFree()) return '무료'
   return `${won.toLocaleString('ko-KR')}원`
 }
 

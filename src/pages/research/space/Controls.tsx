@@ -76,7 +76,7 @@ export function Controls({ settings, update, mode, setMode, sources, selected, s
             }} />)}
       </div>
     </>}
-    {mode === 'occupied' && <p>입실 중인 좌석에만 합성 음원을 둡니다. 외출과 예약은 제외합니다.</p>}
+    {mode === 'occupied' && <p>입실 중인 좌석에만 음원을 둡니다. 외출과 예약은 제외합니다.</p>}
     <div className="sp-fields">
       <SeatSelect label="목표 좌석" value={target} change={target =>
         update({ target, neighbor: neighbors(target)[0].id, speaker: target })} />

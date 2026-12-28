@@ -50,19 +50,38 @@ const toward = (yaw: number, pitch: number) => new T.Vector3(0, 0, -1).applyEule
 const degree = Math.PI / 180
 
 describe('가구의 크기와 자리', () => {
+  it('천장 선풍기가 방 한가운데에 있고 가구보다 높다', () => {
+    const bounds = boxOf(solid.filter(part => part.owner === 'ceiling-fan'))
+    expect((bounds.minX + bounds.maxX) / 2).toBeCloseTo(ROOM.width / 2, 0)
+    expect((bounds.minZ + bounds.maxZ) / 2).toBeCloseTo(ROOM.depth / 2, 0)
+    expect(bounds.maxY).toBeCloseTo(ROOM.height)
+    expect(bounds.minY).toBeGreaterThan(boxOf(furniture.filter(part => part.owner !== 'ceiling-fan')).maxY)
+  })
+
   it('책상, 칸막이, 의자, 시설이 공용 배치의 상자를 벗어나지 않는다', () => {
     const plans: [string, Box][] = [
-      ...WORKTOPS.filter(top => top.zone === 'standard' || top.zone === 'focus').map((top): [string, Box] => [top.id, raise(top.area, 0, top.height)]),
+      ...WORKTOPS.map((top): [string, Box] => [top.id, raise(top.area, 0, top.height)]),
       ...SEAT_PANELS.map((panel): [string, Box] => [panel.id, panel.box]),
       ...SEAT_LAYOUTS.map((seat): [string, Box] => ['chair-' + seat.id, raise(seat.chair, 0, .9)]),
-      ...FACILITIES.filter(item => item.kind !== 'plant' && item.kind !== 'counter' && item.kind !== 'bookshelf').map((item): [string, Box] => [item.id, item.box]),
+      ...SEAT_LAYOUTS.filter(seat => seat.facing === 'north').map((seat): [string, Box] =>
+        ['cabinet-' + seat.id, raise({ ...seat.desk.area, maxZ: .42 }, 1.47, 1.87)]),
+      ...FACILITIES.filter(item => item.kind !== 'locker-bank').map((item): [string, Box] => [item.id, item.box]),
     ]
     const wrong = plans.filter(([owner, plan]) => {
       const parts = furniture.filter(part => part.owner === owner)
-      // 화분, 수도꼭지처럼 위에 얹은 것은 높이를 따지지 않는다.
-      return !parts.length || !within({ ...boxOf(parts), maxY: Math.min(boxOf(parts).maxY, plan.maxY) }, grow(plan, .035))
+      return !parts.length || !within(boxOf(parts), grow(plan, .035))
     }).map(([owner]) => owner)
     expect(wrong).toEqual([])
+  })
+
+  it('세 벽의 둥근 옆판과 입구 안내문, 분리수거통을 그린다', () => {
+    expect(furniture.filter(part => part.shape === 'panel')).toHaveLength(9 + 9 + 7)
+    expect(open.signs.map(sign => sign.text)).toEqual(expect.arrayContaining([
+      '퇴실할 때 소등 철저', '절대 정숙', '좌석 이용 시 유의사항',
+    ]))
+    const bins = FACILITIES.filter(({ kind }) => kind.endsWith('-bin') || kind === 'mop-bucket')
+    expect(bins.map(item => item.kind)).toEqual(['blue-bin', 'gray-bin', 'gray-bin', 'gray-bin', 'mop-bucket'])
+    expect(bins.every(({ box }) => box.minZ > 11.12)).toBe(true)
   })
 
   it('가구가 벽을 뚫거나 방 밖으로 나가지 않는다', () => {
@@ -107,10 +126,10 @@ describe('앉은 시야', () => {
     const { near } = roomCamera().camera
     for (const seat of SEAT_LAYOUTS) {
       const { x, y, z } = seat.camera.position
-      const { maxYawOffset, minPitch, maxPitch } = seat.camera.limits
-      for (const turn of [-1, -.5, 0, .5, 1]) {
+      const { minPitch, maxPitch } = seat.camera.limits
+      for (const turn of [-180, -135, -110, -90, -55, -45, 0, 45, 55, 90, 110, 135]) {
         for (const pitch of [minPitch, 0, maxPitch]) {
-          const hit = firstHit(new T.Vector3(x, y, z), toward(seat.yaw + turn * maxYawOffset, pitch), '')
+          const hit = firstHit(new T.Vector3(x, y, z), toward(seat.yaw + turn * degree, pitch), '')
           if (hit.distance < .2) wrong.push(`${seat.id} ${hit.owner} ${hit.distance.toFixed(2)}m`)
         }
       }

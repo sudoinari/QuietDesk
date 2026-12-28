@@ -107,7 +107,7 @@ function NoiseMap({ memberId }: { memberId: string | null }) {
     if (!free.size) return <p>이용 시간 내내 비어 있는 자리가 없어요.</p>
     if (!groups.length) {
       return (
-        <p>같은 기기로 확인된 실측이 부족해 추천을 보류해요.{' '}
+        <p>같은 기기로 확인된 기록이 부족해 추천을 보류해요.{' '}
           {memberId ? <Link to={PATHS.experience}>소음 제어 체험</Link> : <Link to={authLink}>로그인하고 내 기록 확인</Link>}
         </p>
       )
@@ -136,7 +136,7 @@ function NoiseMap({ memberId }: { memberId: string | null }) {
           )}
         </>
       ) : (
-        <p className="noise-example-note">화면 확인용 예시 값이에요. 좌석 추천에는 쓰지 않아요.</p>
+        <p className="noise-example-note">좌석 추천에는 쓰지 않아요.</p>
       )}
       {(error || status === 'error') && (
         <div role="alert" className="text-danger">

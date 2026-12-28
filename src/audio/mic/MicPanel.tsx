@@ -145,7 +145,7 @@ function Results({ snapshot, processing }: { snapshot: SignalSnapshot; processin
                 {item.label}: {item.rule}
               </li>
             ))}
-            <li>시제품에서 정한 예시 값이에요. 대화나 특정 기기를 알아내지 않아요.</li>
+            <li>대화나 특정 기기를 알아내지 않아요.</li>
           </ul>
         </details>
       </div>

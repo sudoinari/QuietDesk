@@ -1,13 +1,3 @@
-/* 구역별로 지도를 확대해도 좌석은 의자 위치에 고정된다. */
-.qd-plan {
-  position: relative;
-  width: 100%;
-  margin-inline: auto;
-  border-radius: .65rem;
-  overflow: hidden;
-  background: #f1eee6;
-  box-shadow: inset 0 0 0 1px #ddd6c9;
-}
 .qd-seat {
   position: absolute;
   display: flex;
@@ -54,6 +44,31 @@
 @media (width >= 64rem) and (height >= 45rem) {
   .qd-map { position: sticky; top: .75rem; }
 }
-.qd-booking .study-room-stage { height: min(max(185px, 60cqw), 52dvh); }
+.qd-booking .study-room-stage { height: min(max(305px, 100cqw), 65dvh); }
 .qd-booking .study-room-foot p { font-size: .8125rem; }
 .qd-booking .study-room-tools :is(button, select) { font-size: .875rem; }
+
+/* 자리에서 들리는 소리 */
+.seat-sounds { margin-top: 1rem; display: grid; gap: .75rem; padding: 1rem; border: 1px solid var(--color-line); border-radius: 1.25rem; background: var(--color-surface); }
+.seat-speaker { display: flex; align-items: center; gap: .75rem; min-height: 3rem; font-weight: 700; }
+.seat-speaker-knob { position: relative; width: 3.25rem; height: 1.75rem; border-radius: 999px; background: var(--color-control-line); transition: background-color .25s; }
+.seat-speaker-knob::after { content: ''; position: absolute; top: 3px; left: 3px; width: 1.375rem; height: 1.375rem; border-radius: 50%; background: #fff; transition: transform .25s; }
+.seat-speaker[aria-checked="true"] .seat-speaker-knob { background: var(--color-brand); }
+.seat-speaker[aria-checked="true"] .seat-speaker-knob::after { transform: translateX(1.5rem); }
+.seat-noises { display: grid; gap: .375rem; }
+.seat-noises button { display: grid; grid-template-columns: minmax(0, 1fr) 5.5rem 4.5rem; align-items: center; gap: .625rem; width: 100%; min-height: 2.75rem; padding: .25rem .75rem; border-radius: .75rem; text-align: left; background: var(--color-paper); }
+.seat-noises button[aria-pressed="false"] { opacity: .5; }
+.seat-noises small { color: var(--color-muted); }
+.seat-meter { height: .5rem; border-radius: 999px; background: var(--color-unavailable); overflow: hidden; }
+.seat-meter i { display: block; height: 100%; border-radius: inherit; background: var(--color-brand); transition: width .35s; }
+.seat-meter[data-playing="true"] i { animation: seat-pulse .9s ease-in-out infinite alternate; }
+@keyframes seat-pulse { from { opacity: .55; } to { opacity: 1; } }
+
+/* 예약 화면 위쪽의 자리 추천 */
+.quiet-picks { margin-bottom: 1rem; }
+.quiet-picks ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin-bottom: .375rem; }
+.quiet-picks button { display: grid; justify-items: start; gap: .125rem; width: 100%; min-height: 4.5rem; padding: .625rem .75rem; border: 1px solid var(--color-line); border-radius: .875rem; background: var(--color-surface); text-align: left; transition: border-color .15s, translate .15s; }
+.quiet-picks button:hover { border-color: var(--color-brand); translate: 0 -2px; }
+.quiet-picks button[aria-pressed="true"] { border-color: var(--color-brand); background: var(--color-selected); box-shadow: inset 0 0 0 1px var(--color-brand); }
+.quiet-picks strong { font-size: 1.25rem; color: var(--color-brand-dark); }
+.quiet-picks small { color: var(--color-muted); font-size: .75rem; }

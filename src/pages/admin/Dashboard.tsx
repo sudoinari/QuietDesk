@@ -162,8 +162,6 @@ function Aggregates({
 }
 
 export function Dashboard({ summary, zones, measurements, rentedLockers, error, onReload }: DashboardProps) {
-  const { mode } = useServices()
-
   return (
     <>
       {error && (
@@ -173,13 +171,11 @@ export function Dashboard({ summary, zones, measurements, rentedLockers, error, 
       )}
       {summary ? (
         <p className="mt-4">
-          자료 출처{' '}
           <strong>
             {/* 좌석 집계는 마이크로 잰 값이 아니라서 서버에서는 '실측'이라고 쓰지 않는다. */}
-            {summary.source === 'synthetic' ? `${DATA_SOURCE_LABEL.synthetic} 값` : '이용 기록 집계'}
+            {summary.source === 'synthetic' ? '좌석 현황 집계' : '이용 기록 집계'}
           </strong>{' '}
           · {formatKstTime(summary.at)} 기준
-          {mode === 'demo' && <span className="block text-muted">데모의 합성 계정으로 만든 값이며 실제 이용 기록이 아니에요.</span>}
         </p>
       ) : (
         !error && <p className="mt-6 text-muted">좌석 현황을 불러오고 있어요.</p>

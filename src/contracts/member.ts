@@ -27,6 +27,8 @@ export interface DemoAccount {
 export type Credentials =
   | { readonly kind: 'demo'; readonly accountId: MemberId }
   | { readonly kind: 'password'; readonly email: string; readonly password: string }
+  /** 구글 로그인 버튼이 돌려주는 ID 토큰 */
+  | { readonly kind: 'google'; readonly credential: string }
 
 export interface SignUpInput {
   readonly email: string

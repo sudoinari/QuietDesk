@@ -11,6 +11,7 @@ import {
   type UtcMs,
 } from '@/contracts'
 import { measureUsage } from '@/domain/session'
+import { isFree } from '@/domain/pricing'
 import { formatKstDate, formatKstTime, formatMinutes, formatWon } from '@/lib/format'
 import { PaymentChoice, Row } from '@/pages/booking/checkout'
 import { uncertain } from '@/pages/booking/useApproval'
@@ -164,11 +165,11 @@ export function ExtendPanel({ current, pass, command, now, onDone, onClose }: Pa
           </Row>
         </dl>
       )}
-      {price && price.totalWon > 0 && <PaymentChoice disabled={locked(command)} value={payment} onChange={setPayment} />}
+      {price && price.totalWon > 0 && !isFree() && <PaymentChoice disabled={locked(command)} value={payment} onChange={setPayment} />}
       <div className={BUTTON_ROW}>
         {price && (
           <Button disabled={command.busy} onClick={() => void confirm()}>
-            {price.totalWon > 0 ? '모의 결제하고 연장' : '연장하기'}
+            {price.totalWon > 0 ? '결제하고 연장' : '연장하기'}
           </Button>
         )}
         <Button variant="secondary" onClick={onClose}>
@@ -249,7 +250,7 @@ export function SpeakerPanel({ current, command, now, onDone, onClose }: PanelPr
 
   return (
     <Panel title="스피커 추가">
-      <p className="mt-2 text-muted">남은 시간만 30분 단위로 올려 계산해요. 실물 기기는 없는 시제품 기록이에요.</p>
+      <p className="mt-2 text-muted">남은 시간만 30분 단위로 올려 계산해요.</p>
       {quote.error && <p role="alert" className="mt-3 text-danger">{quote.error.message}</p>}
       {price && (
         <>
@@ -258,13 +259,13 @@ export function SpeakerPanel({ current, command, now, onDone, onClose }: PanelPr
             <Row term="추가 요금">{formatWon(price.totalWon)}</Row>
             <Row term="스피커 종료">{formatKstTime(session.endsAt)}</Row>
           </dl>
-          <PaymentChoice disabled={locked(command)} value={payment} onChange={setPayment} />
+          {!isFree() && <PaymentChoice disabled={locked(command)} value={payment} onChange={setPayment} />}
         </>
       )}
       <div className={BUTTON_ROW}>
         {price && (
           <Button disabled={command.busy} onClick={() => void confirm()}>
-            모의 결제하고 추가
+            {isFree() ? '스피커 추가' : '결제하고 추가'}
           </Button>
         )}
         <Button variant="secondary" onClick={onClose}>

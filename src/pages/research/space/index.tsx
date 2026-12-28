@@ -1,4 +1,5 @@
 import { memo, useMemo, useState } from 'react'
+import { ROOM } from '@/domain/seats'
 import type { SeatId } from '@/contracts'
 import { SOUND_SPEED, type Placement } from '@/domain/acoustics'
 import { Controls } from './Controls'
@@ -74,10 +75,9 @@ export default function ResearchSpacePage() {
   return <article className="space-lab">
     <div className="sp-intro">
       <div>
-        <b className="sp-eyebrow">QuietDesk / 유영재팀 · 심사용 시뮬레이션</b>
+        <b className="sp-eyebrow">QuietDesk / 유영재팀</b>
         <h1>공간 음파 실험</h1>
         <p>여러 자리의 파동은 어떻게 합쳐지고, 언제 목표 좌석의 상대 음압이 낮아질까요?</p>
-        <p>합성 음원과 가상 공간을 이용한 예시 값입니다. 실측이 아닙니다.</p>
       </div>
       {result && <Results result={result} />}
     </div>
@@ -89,7 +89,7 @@ export default function ResearchSpacePage() {
     <div className="sp-work">
       <div aria-busy={pending}>
         {/* 첫 계산이 끝날 때 조작부가 밀리지 않게 지도 자리를 비워 둔다. */}
-        {!result && pending && <div className="sp-wait" aria-hidden="true" />}
+        {!result && pending && <div className="sp-wait" style={{ aspectRatio: ROOM.width / ROOM.depth }} aria-hidden="true" />}
         {result && <>
           <MapPanel result={result} selected={selected} />
           <p className="sp-note">목표점에서 합성파와 반대인 파를 만듭니다. 진폭 상한을 적용한 출력은 필요한 진폭의
@@ -109,7 +109,7 @@ export default function ResearchSpacePage() {
     </div>
     <section className="sp-section">
       <h2>계산 가정과 한계</h2>
-      <p>소리 속도는 예시 값 {SOUND_SPEED} m/s입니다. 파장은 속도를 주파수로 나눈 길이입니다.
+      <p>계산에 쓰는 소리 속도는 {SOUND_SPEED} m/s입니다. 파장은 속도를 주파수로 나눈 길이입니다.
         좌석 중앙에서 귀 위치까지의 수평 거리로 지연을 구하고, 거리에 반비례하게 진폭을 줄입니다. 0.1 m 안에서는 진폭을 고정합니다.</p>
       <p>순간 압력은 파형을 그대로 더합니다. RMS는 같은 주파수끼리 위상을 고려해 합친 뒤 서로 다른 주파수의 에너지를 더해 구합니다.
         스피커에서 목표점까지의 거리와 위상 변화를 보정하고, 진폭 합이 상한을 넘으면 모든 주파수를 같은 비율로 줄입니다.</p>

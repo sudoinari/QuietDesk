@@ -95,10 +95,10 @@ describe('좌석 목록', () => {
   })
 
   it.each<[SeatZone, number, number]>([
-    ['standard', 18, 1.2],
-    ['focus', 16, 1.2],
+    ['standard', 18, .72],
+    ['focus', 16, 1],
     ['library', 10, 0.9],
-    ['window', 6, 1.1],
+    ['window', 6, 1.43],
   ])('%s은 %i석이고 옆자리 간격이 %fm다', (zone, count, width) => {
     const seats = seatsInZone(zone)
     expect(seats).toHaveLength(count)
@@ -126,12 +126,34 @@ describe('좌석 목록', () => {
 
 describe('배치', () => {
   it('종류별 방향과 자리가 정해진 구역에 있다', () => {
-    expect(seatsInZone('focus').every((s) => s.facing === 'north' && s.x < ROOM.width / 3)).toBe(true)
-    expect(seatsInZone('window').every((s) => s.facing === 'north' && s.x > ROOM.width / 2 && s.z < 1)).toBe(true)
-    expect(seatsInZone('library').every((s) => s.x > ROOM.width * 0.75)).toBe(true)
-    // 맞댄 자리는 서로 마주 본다.
-    expect([seatLayout('A01').facing, seatLayout('A04').facing]).toEqual(['east', 'west'])
-    expect(seatLayout('A01').z).toBe(seatLayout('A04').z)
+    const focus = seatsInZone('focus')
+    expect(focus.slice(0, 8).every(s => s.facing === 'north' && s.z < 1)).toBe(true)
+    expect(focus.slice(8).every(s => s.facing === 'west' && s.x < 1)).toBe(true)
+    for (const seat of seatsInZone('window')) {
+      expect(seat.facing).toBe('east')
+      expect(seat.x).toBeGreaterThan(ROOM.width - 1.4)
+      expect(windows.some(({ box }) => seat.z > box.minZ && seat.z < box.maxZ)).toBe(true)
+    }
+    expect(seatsInZone('library').every(s => s.x > 2 && s.x < ROOM.width / 2)).toBe(true)
+    expect(seatsInZone('standard').every(s => s.x > ROOM.width / 2 && s.x < 7.5)).toBe(true)
+    expect(WORKTOPS.flatMap(top => top.seatIds).sort()).toEqual([...SEAT_IDS].sort())
+    const longRow = WORKTOPS.filter(top => top.zone === 'standard')
+    expect(longRow.map(top => top.seatIds.length)).toEqual([6, 6, 6])
+    expect(longRow[0].area.maxZ).toBe(longRow[1].area.minZ)
+    expect(longRow[1].area.maxZ).toBe(longRow[2].area.minZ)
+    const left = WORKTOPS.filter(top => top.zone === 'library')
+    expect(left.map(top => top.seatIds.length)).toEqual([4, 6])
+    expect(left[1].area.minZ - left[0].area.maxZ).toBeGreaterThanOrEqual(MIN_PASSAGE_WIDTH)
+    for (const top of [...longRow, ...left]) {
+      const seats = top.seatIds.map(seatLayout)
+      const half = seats.length / 2
+      seats.slice(0, half).forEach((a, i) => {
+        const b = seats[i + half]
+        expect([a.facing, b.facing]).toEqual(['east', 'west'])
+        expect(a.z).toBe(b.z)
+        expect(a.desk.area.maxX).toBe(b.desk.area.minX)
+      })
+    }
   })
 
   it('가구와 벽이 서로 겹치지 않는다', () => {
@@ -144,7 +166,7 @@ describe('배치', () => {
     expect(overlaps).toEqual([])
   })
 
-  it('가구가 모두 18.0 × 11.2m 안에 있다', () => {
+  it('가구가 모두 9.6 × 12.6m 안에 있다', () => {
     const outside = furniture.filter(
       ({ box }) =>
         box.minX < 0 || box.maxX > ROOM.width || box.minZ < 0 || box.maxZ > ROOM.depth || box.maxY > ROOM.height,
@@ -172,16 +194,26 @@ describe('통로', () => {
     expect(blocked).toEqual([])
   })
 
-  it('입구에서 비상구 두 곳과 모든 문까지 폭 0.8m 길이 있다', () => {
-    expect(doors.filter((door) => door.kind === 'emergency-exit')).toHaveLength(2)
+  it('출입문, 창가 두 곳과 모든 통로까지 폭 0.8m 길이 있다', () => {
+    expect(doors.map(door => door.kind)).toEqual(['entrance'])
+    expect(windows).toHaveLength(2)
+    for (const { box } of windows) {
+      expect(box.minX).toBe(ROOM.width)
+      const z = centerOf(box).z
+      expect(canReach(reachable, rect(7.65, 7.65, z, z), STEP)).toBe(true)
+    }
+    for (const { area, id } of AISLES) {
+      const { x, z } = centerOf(area)
+      expect(canReach(reachable, rect(x, x, z, z), STEP), id).toBe(true)
+    }
     for (const { id, box } of doors) {
       const { x, z } = centerOf(box)
       expect(canReach(reachable, rect(x, x, z, z), STEP), id).toBe(true)
     }
   })
 
-  it('게이트를 막으면 어떤 좌석에도 닿지 못한다(길 찾기 자체의 확인)', () => {
-    const blockedPath = reachableFromEntrance([rect(6.9, 9.3, 9.8, 10)])
+  it('출입구를 막으면 어떤 좌석에도 닿지 못한다(길 찾기 자체의 확인)', () => {
+    const blockedPath = reachableFromEntrance([rect(3.05, 5.05, 12.1, 12.18)])
     expect(blockedPath.length).toBeGreaterThan(0)
     expect(SEAT_LAYOUTS.some((seat) => canReachSeat(blockedPath, seat.chair))).toBe(false)
   })

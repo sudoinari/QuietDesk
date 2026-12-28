@@ -28,7 +28,7 @@ describe('라우터와 공통 틀', () => {
   it.each(Object.values(PATHS))('%s 주소를 바로 열면 화면이 나온다', async (path) => {
     renderAt(path)
     expect((await screen.findAllByRole('heading', { level: 1 })).length).toBeGreaterThan(0)
-    expect(screen.getByText(/데모 모드/)).toBeInTheDocument()
+    expect(screen.queryByText(/데모 모드/)).not.toBeInTheDocument()
   })
 
   it('없는 주소는 홈으로 가는 안내를 보여 준다', async () => {

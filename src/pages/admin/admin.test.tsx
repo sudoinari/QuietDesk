@@ -40,10 +40,10 @@ describe('관리 화면', { timeout: 30_000 }, () => {
     expect(getSummary).not.toHaveBeenCalled()
   })
 
-  it('관리자에게 합성 예시라고 표시한 좌석 집계를 보여 준다', async () => {
+  it('관리자에게 좌석 현황 집계를 보여 준다', async () => {
     await openAdmin('demo-admin')
     const summary = within(await screen.findByRole('region', { name: '좌석 현황' }))
-    expect(screen.getByText('합성 예시 값')).toBeVisible()
+    expect(screen.getByText('좌석 현황 집계')).toBeVisible()
     // 합성 자료: 이용 11석 가운데 외출 1석, 스피커 4석, 입실 전 예약 1석, 전체 50석
     const figure = (label: string) => summary.getByText(label, { selector: 'dt' }).parentElement
     expect(figure('이용 중')).toHaveTextContent('10석')

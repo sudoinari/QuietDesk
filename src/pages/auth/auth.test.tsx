@@ -81,7 +81,7 @@ it('공용 키오스크에서 예약을 끝내고 잠그면 계정만 닫힌다'
 
   await user.click(await screen.findByRole('button', { name: /^A01 .* 빈자리$/ }))
   await user.click(screen.getByRole('button', { name: '예약 확인' }))
-  await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: '모의 결제하고 예약' }))
+  await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: '결제하고 예약' }))
   await user.click(await screen.findByRole('button', { name: '지금 잠그기' }))
 
   expect(await screen.findByText('계정 화면을 잠갔어요. 좌석 이용은 그대로예요.')).toBeInTheDocument()

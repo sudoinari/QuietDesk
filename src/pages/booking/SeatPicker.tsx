@@ -2,7 +2,9 @@
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { ErrorBoundary } from '@/app/ErrorBoundary'
 import { SEATS, type SeatId, type SeatOccupancyState } from '@/contracts'
+import { QuietPicks } from './QuietPicks'
 import { SeatMap, type MapZone } from './SeatMap'
+import { SeatSounds } from './SeatSounds'
 import type { SeatMark } from './status'
 
 const RoomViewer = lazy(() => import('@/three/room').then((module) => ({ default: module.RoomViewer })))
@@ -33,6 +35,8 @@ export function SeatPicker({ selected, markOf, occupancy, speakerSeat, onPick, m
   const autoZone = selectedZone ?? currentSeat?.zone ?? 'standard'
   const zone = wide ? chosenZone ?? 'all' : chosenZone && chosenZone !== 'all' ? chosenZone : autoZone
   const seatedView = useRef<HTMLDivElement>(null)
+  const [listening, setListening] = useState(false)
+  const sounds = selected && <SeatSounds key={selected} seat={selected} speaker={listening} onSpeaker={setListening} />
   const seats = SEATS.filter((seat) => mode === '3d' || zone === 'all' || seat.zone === zone)
   const count = seats.filter(({ id }) => ['available', 'selected'].includes(markOf(id))).length
 
@@ -53,7 +57,7 @@ export function SeatPicker({ selected, markOf, occupancy, speakerSeat, onPick, m
   ) : (
     <ErrorBoundary>
       <Suspense fallback={<p className="py-10 text-center text-muted">3D 공간을 불러오는 중이에요</p>}>
-        <RoomViewer selectedSeat={selected} occupancy={occupancy} speakerSeat={speakerSeat} onSelect={onPick} />
+        <RoomViewer selectedSeat={selected} occupancy={occupancy} speakerSeat={listening ? selected : speakerSeat} onSelect={onPick} />
       </Suspense>
     </ErrorBoundary>
   )
@@ -61,6 +65,7 @@ export function SeatPicker({ selected, markOf, occupancy, speakerSeat, onPick, m
   return (
     <div className="mt-4 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-8">
       <section aria-label="좌석 지도" className="qd-map min-w-0">
+        <QuietPicks markOf={markOf} onPick={onPick} />
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <div role="group" aria-label="지도 방식" className="qd-segment">
             {(['2d', '3d'] as const).map((id) => (
@@ -77,7 +82,7 @@ export function SeatPicker({ selected, markOf, occupancy, speakerSeat, onPick, m
             {markOf(seats[0].id) === 'loading' ? '확인 중' : <><strong className="text-brand-dark">빈자리 {count}</strong> / {seats.length}석</>}
           </p>
         </div>
-        {mode === '2d' ? <SeatMap zone={zone} onZone={setZone} markOf={markOf} onPick={onPick} moving={moving} /> : viewer}
+        {mode === '2d' ? <SeatMap zone={zone} onZone={setZone} markOf={markOf} onPick={onPick} moving={moving} /> : <>{viewer}{sounds}</>}
       </section>
 
       <div className="min-w-0 rounded-2xl border-line lg:border lg:bg-surface lg:p-5">
@@ -87,6 +92,7 @@ export function SeatPicker({ selected, markOf, occupancy, speakerSeat, onPick, m
               <section aria-label="착석 시점" className="mb-5">
                 <h2 className="mb-3 text-xl font-bold"><span className="text-brand">{selected}</span> 착석 시점</h2>
                 {viewer}
+                {sounds}
               </section>
             ) : (
               <div className="mb-5 hidden items-center gap-3 border-b border-line pb-4 lg:flex">

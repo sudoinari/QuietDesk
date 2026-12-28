@@ -8,7 +8,8 @@ import { useAuthState, useServices } from '@/app/services'
 import type { AppError, Member } from '@/contracts'
 import { Button, ButtonLink, ChoiceButton, Input } from '@/ui'
 import { clearDraft } from '@/pages/booking/draft'
-import { DONE_SECONDS, IDLE_SECONDS, KioskLock, LockingScreen, readKiosk, writeKiosk } from './kiosk'
+import { GoogleButton } from './GoogleButton'
+import { IDLE_SECONDS, KioskLock, LockingScreen, readKiosk } from './kiosk'
 
 /** 로그인한 상태. 로그아웃과 퇴실이 다른 동작임을 알려 준다. */
 function SignedIn({ member, kiosk }: { member: Member; kiosk: boolean }) {
@@ -58,7 +59,7 @@ function SignedIn({ member, kiosk }: { member: Member; kiosk: boolean }) {
           {error.message}
         </p>
       )}
-      {kiosk && <p className="mt-4 text-sm text-muted">공용 키오스크라서 {IDLE_SECONDS}초 동안 조작하지 않으면 잠겨요(예시 값).</p>}
+      {kiosk && <p className="mt-4 text-sm text-muted">공용 키오스크라서 {IDLE_SECONDS}초 동안 조작하지 않으면 잠겨요.</p>}
     </div>
   )
 }
@@ -88,39 +89,47 @@ function DemoAccounts({ onSignedIn }: { onSignedIn: () => void }) {
     }
   }
 
+  const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined
+
   return (
     <div className="mt-6">
-      <h2 className="text-xl font-bold">데모 계정 고르기</h2>
-      <p className="mt-1 text-muted">합성 계정으로 체험해 보세요. 비밀번호는 필요 없어요.</p>
-      <ul className="mt-5 divide-y divide-line border-y border-line">
-        {auth.demoAccounts.map((account) => (
-          <li key={account.id}>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void choose(account.id)}
-              className="flex min-h-14 w-full items-center gap-4 py-5 text-left hover:text-brand focus-visible:bg-selected disabled:opacity-60"
-            >
-              <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-selected text-lg font-bold text-brand-dark">
-                {account.nickname[0]}
-              </span>
-              <span>
-                <span className="block text-lg font-bold">{account.nickname}</span>
-                <span className="text-sm text-muted">{account.description}</span>
-              </span>
-              <span aria-hidden="true" className="ml-auto text-xl text-brand">→</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      {error && (
-        <p role="alert" className="mt-3 text-danger">
-          {error.message}
+      {clientId && <GoogleButton clientId={clientId} onSignedIn={onSignedIn} />}
+      {/* 구글 로그인을 설정한 빌드에서는 데모 계정을 숨긴다. 설정이 없는 개발·시험에서만 보인다. */}
+      {!clientId && (
+        <>
+        <h2 className="mt-6 text-xl font-bold">계정 고르기</h2>
+        <p className="mt-1 text-muted">비밀번호는 필요 없어요.</p>
+        <ul className="mt-5 divide-y divide-line border-y border-line">
+          {auth.demoAccounts.map((account) => (
+            <li key={account.id}>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void choose(account.id)}
+                className="flex min-h-14 w-full items-center gap-4 py-5 text-left hover:text-brand focus-visible:bg-selected disabled:opacity-60"
+              >
+                <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-selected text-lg font-bold text-brand-dark">
+                  {account.nickname[0]}
+                </span>
+                <span>
+                  <span className="block text-lg font-bold">{account.nickname}</span>
+                  <span className="text-sm text-muted">{account.description}</span>
+                </span>
+                <span aria-hidden="true" className="ml-auto text-xl text-brand">→</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        {error && (
+          <p role="alert" className="mt-3 text-danger">
+            {error.message}
+          </p>
+        )}
+        <p className="mt-4 text-sm text-muted">
+          이메일 로그인과 회원 가입은 서버 모드에서 이용할 수 있어요.
         </p>
+        </>
       )}
-      <p className="mt-4 text-sm text-muted">
-        이메일 로그인과 회원 가입은 서버 모드에서 이용할 수 있어요.
-      </p>
     </div>
   )
 }
@@ -225,7 +234,7 @@ export default function AuthPage() {
   const [params] = useSearchParams()
   const location = useLocation()
   const navigate = useNavigate()
-  const [kiosk, setKiosk] = useState(readKiosk)
+  const [kiosk] = useState(readKiosk)
   const next = safeNext(params.get('next'))
   const locked = (location.state as { locked?: boolean } | null)?.locked === true
 
@@ -256,21 +265,6 @@ export default function AuthPage() {
         <EmailForm kiosk={kiosk} onSignedIn={onSignedIn} />
       )}
 
-      <label className="mt-8 flex min-h-11 items-center gap-3 border-t border-line pt-4">
-        <input
-          type="checkbox"
-          checked={kiosk}
-          onChange={(event) => {
-            writeKiosk(event.target.checked)
-            setKiosk(event.target.checked)
-          }}
-          className="size-5 shrink-0 accent-brand"
-        />
-        <span>
-          이 기기는 함께 쓰는 키오스크예요
-          <span className="block text-sm text-muted">예약·구매·이동을 마치면 {DONE_SECONDS}초 뒤 잠가요(예시 값). 좌석 이용은 유지돼요.</span>
-        </span>
-      </label>
     </div>
   )
 }

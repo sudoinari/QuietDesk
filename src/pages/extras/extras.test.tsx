@@ -49,7 +49,7 @@ describe('출입증과 사물함', { timeout: 30_000 }, () => {
     await user.click(await screen.findByRole('button', { name: 'QR 만들기' }))
     expect(await screen.findByRole('img', { name: '일회용 출입 QR' })).toBeVisible()
 
-    await user.click(screen.getByRole('button', { name: '가상 게이트에서 확인' }))
+    await user.click(screen.getByRole('button', { name: '출입 코드 확인' }))
     expect(await screen.findByText('사용한 QR이에요. 다시 쓸 수 없어요.')).toBeVisible()
     expect(screen.queryByRole('img', { name: '일회용 출입 QR' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: '이 코드 다시 확인해 보기' }))
@@ -73,11 +73,11 @@ describe('출입증과 사물함', { timeout: 30_000 }, () => {
     await user.selectOptions(seats, 'F01')
     await user.click(fixed().getByRole('button', { name: '결제 내용 확인' }))
     expect(fixed().getByText('200,000원')).toBeVisible()
-    await user.click(fixed().getByRole('button', { name: '결제 실패 시험' }))
-    expect(await fixed().findByRole('alert')).toHaveTextContent('모의 결제가 완료되지 않았어요.')
+    await user.click(fixed().getByRole('button', { name: '결제 실패' }))
+    expect(await fixed().findByRole('alert')).toHaveTextContent('결제가 완료되지 않았어요.')
     expect(fixed().queryByRole('list', { name: '내 고정석' })).not.toBeInTheDocument()
 
-    await user.click(fixed().getByRole('button', { name: '모의 결제 승인' }))
+    await user.click(fixed().getByRole('button', { name: '결제 승인' }))
     expect(await fixed().findByRole('list', { name: '내 고정석' })).toHaveTextContent('F01 · 집중석')
     expect(fixed().getByText('F01 자리의 30일 고정석권을 샀어요.')).toHaveFocus()
     const passes = await services.passes.listMine()
@@ -89,7 +89,7 @@ describe('출입증과 사물함', { timeout: 30_000 }, () => {
     const locker = () => section('사물함')
     await user.click(await locker().findByRole('button', { name: /^3번 빈 칸/ }))
     expect(locker().getByText('10,000원')).toBeVisible()
-    await user.click(locker().getByRole('button', { name: '모의 결제 승인' }))
+    await user.click(locker().getByRole('button', { name: '결제 승인' }))
     expect(await locker().findByRole('button', { name: /^3번 내 사물함/ })).toBeDisabled()
 
     await user.click(await locker().findByRole('button', { name: '3번 반납' }))
@@ -106,7 +106,7 @@ describe('출입증과 사물함', { timeout: 30_000 }, () => {
       ok: false,
       error: { code: 'locker-taken', message: '이미 대여 중인 사물함이에요.' },
     })
-    await user.click(screen.getByRole('button', { name: '모의 결제 승인' }))
+    await user.click(screen.getByRole('button', { name: '결제 승인' }))
     expect(await section('사물함').findByRole('alert')).toHaveTextContent('이미 대여 중인 사물함이에요.')
   })
 

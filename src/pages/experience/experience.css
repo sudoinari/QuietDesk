@@ -59,14 +59,7 @@
 }
 
 @media (min-width: 62rem) {
-  .exp-demo {
-    grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
-  }
-  .exp-waves {
-    grid-area: 1 / 2;
-  }
   .exp-description {
-    grid-column: 1 / -1;
     border-top: 1px solid var(--color-line);
     padding-top: 1.5rem;
   }
@@ -78,12 +71,32 @@
   top: 0;
 }
 
-@media (max-width: 61.999rem) {
-  .exp-story[data-scroll="true"]:not(:has(details[open]))::after {
-    content: '';
-    display: block;
-    height: 32svh;
-  }
+/* 화면에 머문 채 내려가는 만큼 분해와 설명이 이어진다. */
+.exp-story[data-scroll="true"]:not(:has(details[open]))::after {
+  content: '';
+  display: block;
+  height: 300svh;
+}
+
+.exp-story .exp-viewer { height: calc(var(--panel-height) + (1 - var(--dock, 1)) * (68svh - var(--panel-height))); }
+
+/* 소개 화면: 제목을 가운데 두고 지금 설명하는 부품을 모형 아래에 크게 보여 준다. */
+.exp-story[data-stage="full"] .exp-toolbar { flex-direction: column; justify-content: center; text-align: center; }
+.exp-story[data-stage="full"] .exp-title { font-size: clamp(1.75rem, 4vw, 2.5rem); }
+.exp-story[data-stage="full"] .exp-tour { top: auto; bottom: 4.5rem; left: 50%; width: min(34rem, calc(100% - 2rem)); max-width: none; transform: translateX(-50%); text-align: center; }
+.exp-story[data-stage="full"] .exp-tour-dots { justify-content: center; }
+.exp-story[data-stage="full"] :is(.exp-hint ~ *) { visibility: hidden; }
+
+/* 넓은 화면: 왼쪽 스피커, 오른쪽 파형. 소개 화면은 두 칸을 다 쓰다가 왼쪽 칸으로 줄어든다. */
+@media (min-width: 62rem) {
+  .exp-demo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .exp-story { grid-column: 1; grid-row: 1; min-width: 0; }
+  .exp-waves { grid-column: 2; grid-row: 1; min-width: 0; }
+  .exp-description { grid-column: 1 / -1; }
+  .exp-story[data-scroll="true"] .exp-pin { position: relative; z-index: 1; width: calc(100% + (1 - var(--dock, 1)) * (100% + 2.25rem)); }
+  .exp-story[data-scroll="true"]:not(:has(details[open])) .exp-pin { position: sticky; top: 0; }
+  .exp-story[data-scroll="true"]:not(:has(details[open]))::after { content: none; }
+  .exp-demo:has(.exp-story[data-scroll="true"] ):not(:has(details[open])) .exp-waves { margin-top: 400svh; } /* 스피커가 다 자리에 간 뒤에야 아래에서 올라온다. */
 }
 
 .exp-viewer,
@@ -257,3 +270,26 @@
   outline: var(--focus-ring);
   outline-offset: var(--focus-gap);
 }
+
+.exp-tour { position: absolute; left: 1rem; top: 1rem; max-width: min(22rem, calc(100% - 2rem)); padding: 1rem 1.125rem; border-radius: 1rem; background: rgb(12 18 22 / 82%); color: #eef4f3; backdrop-filter: blur(10px); animation: exp-tour-in .4s ease-out both; pointer-events: none; }
+.exp-tour-lead { font-size: .875rem; font-weight: 700; color: #91f8ea; }
+.exp-tour-name { margin-top: .25rem; font-size: 1.375rem; font-weight: 750; }
+.exp-tour-dots { display: flex; gap: .375rem; margin-top: .75rem; }
+.exp-tour-dots i { width: 1.25rem; height: 3px; border-radius: 2px; background: rgb(255 255 255 / 24%); }
+.exp-tour-dots i[data-on="true"] { background: #91f8ea; }
+@keyframes exp-tour-in { from { opacity: 0; translate: 0 12px; } }
+
+/* 소개 화면은 녹화한 참고 화면처럼 화면 전체가 어둡고, 줄어들면서 원래 배경이 드러난다. */
+.exp-story[data-scroll="true"]:not(:has(details[open])) .exp-pin {
+  min-height: calc((1 - var(--dock, 1)) * 100svh);
+  padding-top: calc((1 - var(--dock, 1)) * 1.25rem);
+  background: rgb(27 34 39 / calc(1 - var(--dock, 1)));
+  box-shadow: 0 0 0 100vmax rgb(27 34 39 / calc(1 - var(--dock, 1)));
+  clip-path: inset(0 -100vmax);
+}
+.exp-story[data-stage="full"] :is(.exp-title, .exp-hint, .exp-hint p, .exp-hint .qd-action) { color: #eef4f3; }
+.exp-story[data-stage="full"] .exp-viewer { border-radius: 0; }
+.exp-story[data-stage="full"] .exp-hint { justify-items: center; text-align: center; }
+
+/* 소개 화면에서는 모형 상자의 배경을 없애 바깥 여백과 같은 색으로 보이게 한다. */
+.exp-story[data-stage="full"] :is(.exp-viewer, .exp-viewer > *) { background: transparent !important; }

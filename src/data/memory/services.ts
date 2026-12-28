@@ -46,7 +46,32 @@ import { createSeedState } from './seed'
 import { DEMO_ACCOUNTS, patchById, takeId, type DemoState } from './state'
 import { createMemoryStore, type StateStorage, type Transaction } from './store'
 
-const ENTRY_CODE_VALID_MS = 60_000 // 출입 코드는 60초만 유효하다(예시 값).
+const SCHOOL_DOMAIN = 'jungsan.hs.kr'
+const ENTRY_CODE_VALID_MS = 60_000 // 출입 코드는 60초만 유효하다.
+
+/** 학생 주소는 `입학년도-학번`(예: 26-10310 → 1학년 3반 10번)이고, 영문이 들어간 주소는 선생님이다. */
+function classLabel(local: string): string | null {
+  const id = /^\d{2}-(\d)(\d{2})(\d{2})$/.exec(local)
+  if (id) return `${id[1]}학년 ${Number(id[2])}반 ${Number(id[3])}번`
+  return /[a-z]/i.test(local) ? '선생님' : null
+}
+
+/**
+ * 구글 ID 토큰에서 학교 계정(@jungsan.hs.kr)인지 확인하고 계정 번호만 읽는다.
+ * 서버가 없어 서명은 확인하지 않는 데모용 검사다.
+ */
+function googleAccount(token: string): { sub: string; label: string | null } | null {
+  try {
+    const body = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    const claims = JSON.parse(atob(body)) as { sub?: unknown; email?: unknown; email_verified?: unknown }
+    const school = typeof claims.email === 'string' && claims.email.toLowerCase().endsWith(`@${SCHOOL_DOMAIN}`)
+    if (!school || claims.email_verified !== true) return null
+    if (typeof claims.sub !== 'string' || !/^\d+$/.test(claims.sub)) return null
+    return { sub: claims.sub, label: classLabel((claims.email as string).split('@')[0]) }
+  } catch {
+    return null
+  }
+}
 
 export interface MemoryServicesOptions extends Pick<AppServices, 'clock' | 'audio' | 'features'> {
   readonly storage: StateStorage | null
@@ -97,7 +122,7 @@ function payMock(
     return fail('price-changed', '금액이 바뀌었어요. 새 금액을 확인해 주세요.')
   }
   if (amountWon === 0) return ok(null)
-  if (command.payment !== 'approve') return fail('payment-failed', '모의 결제가 완료되지 않았어요.')
+  if (command.payment !== 'approve') return fail('payment-failed', '결제가 완료되지 않았어요.')
 
   const payment: MockPayment = {
     id: takeId(tx.draft, 'payment'),
@@ -254,16 +279,28 @@ export function createMemoryServices(options: MemoryServicesOptions): AppService
         }
       },
       async signIn(credentials) {
+        if (credentials.kind === 'google') {
+          // 구글 계정은 이 브라우저에서만 쓰는 데모 회원이 된다. 이름과 이메일은 저장하지 않는다.
+          const account = googleAccount(credentials.credential)
+          if (!account) return fail('invalid-input', `학교 구글 계정(@${SCHOOL_DOMAIN})으로만 로그인할 수 있어요.`)
+          const id = `google-${account.sub}`
+          if (!store.read().members.some((item) => item.id === id)) {
+            store.addMember({ id, nickname: account.label ?? `구글${account.sub.slice(-4)}`, role: 'member', createdAt: clock.now() })
+          }
+          store.setSignedIn(id)
+          const joined = store.currentMember()
+          return joined ? ok(joined) : fail('unknown', '로그인하지 못했어요.')
+        }
         // 데모에서는 실제 이메일과 비밀번호를 받지 않는다.
-        if (credentials.kind !== 'demo') return fail('invalid-input', '데모에서는 합성 계정만 쓸 수 있어요.')
+        if (credentials.kind !== 'demo') return fail('invalid-input', '목록에서 계정을 골라 주세요.')
         const account = DEMO_ACCOUNTS.find((item) => item.id === credentials.accountId)
-        if (!account) return fail('not-found', '없는 데모 계정이에요.')
+        if (!account) return fail('not-found', '없는 계정이에요.')
         store.setSignedIn(account.id)
         const member = store.currentMember()
-        return member ? ok(member) : fail('not-found', '없는 데모 계정이에요.')
+        return member ? ok(member) : fail('not-found', '없는 계정이에요.')
       },
       async signUp() {
-        return fail('invalid-state', '데모에서는 가입할 수 없어요. 합성 계정을 골라 주세요.')
+        return fail('invalid-state', '목록에서 계정을 골라 주세요.')
       },
       async signOut() {
         store.setSignedIn(null)
